@@ -1,0 +1,7 @@
+@model ApiErrorViewModel
+@{ ViewData["Title"] = "Hata"; }
+<div class="alert alert-danger">
+    <h5 class="alert-heading">Bir sorun oluştu</h5>
+    <p class="mb-0">@Model.Message</p>
+</div>
+<a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Ana sayfaya dön</a>

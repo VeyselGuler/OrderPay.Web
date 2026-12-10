@@ -1,0 +1,61 @@
+@model PaymentViewModel
+@{ ViewData["Title"] = "Ödeme"; }
+<h1 class="h3 mb-4">Ödeme</h1>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <form asp-action="Pay" asp-route-id="@Model.Order.Id" method="post" class="card card-body shadow-sm" id="pay-form">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+            <input asp-for="Form.IdempotencyKey" type="hidden" />
+
+            <div class="mb-3">
+                <label asp-for="Form.CardHolderName" class="form-label"></label>
+                <input asp-for="Form.CardHolderName" class="form-control" autocomplete="cc-name" />
+                <span asp-validation-for="Form.CardHolderName" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Form.CardNumber" class="form-label"></label>
+                <input asp-for="Form.CardNumber" class="form-control" inputmode="numeric" autocomplete="cc-number" placeholder="5528 7900 0000 0008" />
+                <span asp-validation-for="Form.CardNumber" class="text-danger small"></span>
+            </div>
+            <div class="row g-2 mb-3">
+                <div class="col">
+                    <label asp-for="Form.ExpireMonth" class="form-label"></label>
+                    <input asp-for="Form.ExpireMonth" class="form-control" placeholder="12" maxlength="2" autocomplete="cc-exp-month" />
+                    <span asp-validation-for="Form.ExpireMonth" class="text-danger small"></span>
+                </div>
+                <div class="col">
+                    <label asp-for="Form.ExpireYear" class="form-label"></label>
+                    <input asp-for="Form.ExpireYear" class="form-control" placeholder="2030" maxlength="4" autocomplete="cc-exp-year" />
+                    <span asp-validation-for="Form.ExpireYear" class="text-danger small"></span>
+                </div>
+                <div class="col">
+                    <label asp-for="Form.Cvc" class="form-label"></label>
+                    <input asp-for="Form.Cvc" class="form-control" placeholder="123" maxlength="4" autocomplete="cc-csc" />
+                    <span asp-validation-for="Form.Cvc" class="text-danger small"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-success" id="pay-button">@Format.Money(Model.Order.TotalAmount) öde</button>
+        </form>
+
+        <div class="small text-muted mt-3">
+            <strong>Test kartları (sahte ödeme sağlayıcısı):</strong>
+            herhangi bir kart → başarılı,
+            <code>4111111111111129</code> → yetersiz bakiye,
+            <code>4129111111111111</code> → kart bloke.
+        </div>
+    </div>
+    <div class="col-md-6">
+        <partial name="_OrderSummary" model="Model.Order" />
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Çift tıklamaya karşı ilk savunma butonu kilitlemek; asıl garanti sunucudaki Idempotency-Key.
+        $('#pay-form').on('submit', function () {
+            if ($(this).valid()) $('#pay-button').prop('disabled', true).text('Ödeme alınıyor...');
+        });
+    </script>
+}

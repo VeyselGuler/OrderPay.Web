@@ -1,0 +1,38 @@
+@model CheckoutViewModel
+@{ ViewData["Title"] = "Siparişi tamamla"; }
+<h1 class="h3 mb-4">Siparişi tamamla</h1>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <form asp-action="Index" method="post" class="card card-body shadow-sm">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="mb-3">
+                <label asp-for="Form.CustomerEmail" class="form-label"></label>
+                <input asp-for="Form.CustomerEmail" class="form-control" placeholder="ornek@mail.com" />
+                <span asp-validation-for="Form.CustomerEmail" class="text-danger small"></span>
+            </div>
+            <button type="submit" class="btn btn-success">Siparişi oluştur ve ödemeye geç</button>
+            <p class="small text-muted mt-2 mb-0">Kesin tutar sipariş oluşturulurken güncel fiyatlarla hesaplanır.</p>
+        </form>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header">Sepet özeti</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var line in Model.Cart.Lines)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>@line.Name × @line.Quantity</span>
+                        <span>@Format.Money(line.LineTotal)</span>
+                    </li>
+                }
+                <li class="list-group-item d-flex justify-content-between fw-semibold">
+                    <span>Toplam</span>
+                    <span>@Format.Money(Model.Cart.Total)</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

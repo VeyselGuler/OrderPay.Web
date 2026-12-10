@@ -1,0 +1,73 @@
+@using OrderPay.Web.Services.Session
+@model CartViewModel
+@{ ViewData["Title"] = "Sepet"; }
+<h1 class="h3 mb-4">Sepet</h1>
+
+@if (Model.IsEmpty)
+{
+    <p class="text-muted">Sepetin boş.</p>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Alışverişe başla</a>
+    return;
+}
+
+<div class="card shadow-sm">
+    <table class="table mb-0 align-middle">
+        <thead>
+        <tr>
+            <th>Ürün</th>
+            <th class="text-end">Birim fiyat</th>
+            <th style="width: 12rem">Adet</th>
+            <th class="text-end">Tutar</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var line in Model.Lines)
+        {
+            <tr>
+                <td>
+                    @line.Name
+                    @if (line.ExceedsStock)
+                    {
+                        <div class="small text-danger">Stokta sadece @line.Stock adet var.</div>
+                    }
+                </td>
+                <td class="text-end">@Format.Money(line.UnitPrice)</td>
+                <td>
+                    <form asp-action="Update" method="post" class="d-flex gap-2">
+                        <input type="hidden" name="productId" value="@line.ProductId" />
+                        <input type="number" name="quantity" value="@line.Quantity" min="0" max="@CartService.MaxQuantity" class="form-control form-control-sm" />
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Güncelle</button>
+                    </form>
+                </td>
+                <td class="text-end">@Format.Money(line.LineTotal)</td>
+                <td class="text-end">
+                    <form asp-action="Remove" method="post">
+                        <input type="hidden" name="productId" value="@line.ProductId" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+        <tfoot>
+        <tr>
+            <th colspan="3" class="text-end">Toplam</th>
+            <th class="text-end">@Format.Money(Model.Total)</th>
+            <th></th>
+        </tr>
+        </tfoot>
+    </table>
+</div>
+
+<div class="d-flex justify-content-between mt-3">
+    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Alışverişe devam</a>
+    @if (Model.HasStockProblem)
+    {
+        <button class="btn btn-success" disabled>Önce adetleri düzelt</button>
+    }
+    else
+    {
+        <a asp-controller="Checkout" asp-action="Index" class="btn btn-success">Siparişi tamamla</a>
+    }
+</div>

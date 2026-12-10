@@ -1,0 +1,133 @@
+using System.Net;
+using Microsoft.AspNetCore.Mvc;
+using OrderPay.Web.Models;
+using OrderPay.Web.Services.Api;
+using OrderPay.Web.Services.Session;
+
+namespace OrderPay.Web.Controllers;
+
+/// <summary>
+/// Ödeme akışı iki adım:
+/// 1) Sepetten sipariş oluştur (POST /api/orders). Fiyatı API veritabanından hesaplar.
+/// 2) Siparişi öde (POST /api/orders/{id}/payments + Idempotency-Key).
+/// Ayrı adımlar sayesinde kart reddedilirse sipariş kaybolmaz, kullanıcı başka kartla tekrar dener.
+/// </summary>
+public class CheckoutController : Controller
+{
+    private readonly CartService _cart;
+    private readonly MyOrdersService _myOrders;
+    private readonly IOrderPayApiClient _api;
+
+    public CheckoutController(CartService cart, MyOrdersService myOrders, IOrderPayApiClient api)
+    {
+        _cart = cart;
+        _myOrders = myOrders;
+        _api = api;
+    }
+
+    public async Task<IActionResult> Index(CancellationToken ct)
+    {
+        var cart = await CartController.BuildCartAsync(_cart, _api, ct);
+        if (cart.IsEmpty)
+            return RedirectToAction("Index", "Cart");
+
+        return View(new CheckoutViewModel { Cart = cart });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Index([Bind(Prefix = "Form")] CheckoutForm form, CancellationToken ct)
+    {
+        var cart = await CartController.BuildCartAsync(_cart, _api, ct);
+        if (cart.IsEmpty)
+            return RedirectToAction("Index", "Cart");
+
+        if (!ModelState.IsValid)
+            return View(new CheckoutViewModel { Cart = cart, Form = form });
+
+        try
+        {
+            var items = cart.Lines.Select(l => new OrderItemRequest(l.ProductId, l.Quantity)).ToList();
+            var order = await _api.CreateOrderAsync(new CreateOrderRequest(form.CustomerEmail, items), ct);
+
+            _myOrders.Remember(order.Id);
+            _cart.Clear();
+            return RedirectToAction(nameof(Pay), new { id = order.Id });
+        }
+        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.BadRequest)
+        {
+            // Ör. stok yetersiz: API'nin mesajını formda gösteriyoruz.
+            ModelState.AddModelError(string.Empty, ex.Message);
+            return View(new CheckoutViewModel { Cart = cart, Form = form });
+        }
+    }
+
+    public async Task<IActionResult> Pay(int id, CancellationToken ct)
+    {
+        var order = await GetMyOrderAsync(id, ct);
+        if (order is null)
+            return NotFound();
+        if (order.Status == OrderStatus.Paid)
+            return RedirectToAction(nameof(Success), new { id });
+
+        return View(new PaymentViewModel { Order = order, Form = new PaymentForm { IdempotencyKey = NewKey() } });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Pay(int id, [Bind(Prefix = "Form")] PaymentForm form, CancellationToken ct)
+    {
+        var order = await GetMyOrderAsync(id, ct);
+        if (order is null)
+            return NotFound();
+
+        if (!ModelState.IsValid)
+            return View(new PaymentViewModel { Order = order, Form = form });
+
+        try
+        {
+            var request = new PayOrderRequest(form.CardHolderName, form.CardNumber, form.ExpireMonth, form.ExpireYear, form.Cvc);
+            var result = await _api.PayOrderAsync(id, request, form.IdempotencyKey, ct);
+
+            if (result.IsSuccess)
+                return RedirectToAction(nameof(Success), new { id });
+
+            ModelState.AddModelError(string.Empty, result.ErrorMessage ?? "Ödeme reddedildi.");
+        }
+        catch (ApiException ex) when (ex.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Conflict)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+        }
+
+        // Çift tıklamada iki istek aynı anda gidebilir; tarayıcı ikincinin cevabını gösterir.
+        // Hata alsak bile sipariş aslında (ilk istekle) ödenmişse kullanıcıya başarı sayfasını gösteriyoruz.
+        var fresh = await _api.GetOrderAsync(id, ct) ?? order;
+        if (fresh.Status == OrderStatus.Paid)
+            return RedirectToAction(nameof(Success), new { id });
+
+        // Reddedilen denemenin anahtarı API'de "kullanıldı" olarak kayıtlı; yeni deneme için yeni anahtar.
+        // Kart numarası ve CVC sayfaya geri basılmaz.
+        ModelState.Remove("Form.IdempotencyKey");
+        ModelState.Remove("Form.CardNumber");
+        ModelState.Remove("Form.Cvc");
+        form.IdempotencyKey = NewKey();
+        form.CardNumber = string.Empty;
+        form.Cvc = string.Empty;
+
+        return View(new PaymentViewModel { Order = fresh, Form = form });
+    }
+
+    public async Task<IActionResult> Success(int id, CancellationToken ct)
+    {
+        var order = await GetMyOrderAsync(id, ct);
+        if (order is null)
+            return NotFound();
+        if (order.Status != OrderStatus.Paid)
+            return RedirectToAction(nameof(Pay), new { id });
+
+        return View(order);
+    }
+
+    private async Task<OrderDto?> GetMyOrderAsync(int id, CancellationToken ct) =>
+        _myOrders.Owns(id) ? await _api.GetOrderAsync(id, ct) : null;
+
+    private static string NewKey() => Guid.NewGuid().ToString("N");
+}

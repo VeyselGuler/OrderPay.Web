@@ -1,0 +1,3 @@
+@model OrderStatus
+@{ var (text, css) = Format.Status(Model); }
+<span class="badge @css">@text</span>

@@ -1,0 +1,80 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using OrderPay.Web.Infrastructure;
+using OrderPay.Web.Services.Api;
+using OrderPay.Web.Services.Session;
+
+// Form'lardan gelen ondalık sayılar (ör. 1899.90) makinenin diline göre farklı okunmasın diye
+// model binding sabit kültürle çalışıyor. Ekranda para Format.Money ile Türkçe gösteriliyor.
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddControllersWithViews(o =>
+{
+    o.Filters.Add<ApiErrorFilter>();
+    o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()); // Tüm POST'larda CSRF koruması
+});
+
+builder.Services.AddHttpContextAccessor();
+
+// --- OrderPay API istemcisi (IHttpClientFactory + typed client) ---
+builder.Services.Configure<OrderPayApiOptions>(builder.Configuration.GetSection(OrderPayApiOptions.SectionName));
+builder.Services.AddTransient<BearerTokenHandler>();
+builder.Services
+    .AddHttpClient<IOrderPayApiClient, OrderPayApiClient>((sp, client) =>
+    {
+        var options = sp.GetRequiredService<IOptions<OrderPayApiOptions>>().Value;
+        client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
+        client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+    })
+    .AddHttpMessageHandler<BearerTokenHandler>();
+
+// --- Sepet için session ---
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(o =>
+{
+    o.IdleTimeout = TimeSpan.FromHours(2);
+    o.Cookie.Name = "OrderPay.Session";
+    o.Cookie.HttpOnly = true;
+    o.Cookie.IsEssential = true;
+});
+builder.Services.AddScoped<CartService>();
+builder.Services.AddScoped<MyOrdersService>();
+
+// --- Admin girişi: API'den alınan JWT, şifreli cookie içinde saklanır ---
+builder.Services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(o =>
+    {
+        o.LoginPath = "/Account/Login";
+        o.AccessDeniedPath = "/Account/Login";
+        o.Cookie.Name = "OrderPay.Auth";
+        o.Cookie.HttpOnly = true;
+        o.SlidingExpiration = false; // Cookie ömrü JWT ömrüne bağlı, uzatılmıyor.
+    });
+builder.Services.AddAuthorization();
+
+var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
+
+app.UseStaticFiles();
+app.UseRouting();
+app.UseSession();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}");
+
+app.Run();

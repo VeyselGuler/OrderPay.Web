@@ -1,0 +1,12 @@
+@model OrderDto
+@{ ViewData["Title"] = "Ödeme alındı"; }
+<div class="alert alert-success">
+    <h4 class="alert-heading">Teşekkürler, ödemen alındı!</h4>
+    <p class="mb-0">Sipariş numaran <strong>@Model.OrderNumber</strong>. Onay @Model.CustomerEmail adresine gönderilecek.</p>
+</div>
+<div class="row">
+    <div class="col-md-6">
+        <partial name="_OrderSummary" model="Model" />
+    </div>
+</div>
+<a asp-controller="Home" asp-action="Index" class="btn btn-primary mt-3">Alışverişe devam</a>

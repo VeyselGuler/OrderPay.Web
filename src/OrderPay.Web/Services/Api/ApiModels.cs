@@ -1,0 +1,52 @@
+namespace OrderPay.Web.Services.Api;
+
+// OrderPay API'sinin sözleşmesi (contract). API projesine referans vermek yerine
+// burada kopyası tutuluyor: iki uygulama birbirinden bağımsız derlenip deploy edilebilsin diye.
+
+public enum OrderStatus
+{
+    Pending,
+    Paid,
+    PaymentFailed,
+    Cancelled
+}
+
+public record ProductDto(int Id, string Name, decimal Price, int Stock);
+
+public record CreateProductRequest(string Name, decimal Price, int Stock);
+
+public record OrderItemRequest(int ProductId, int Quantity);
+
+public record CreateOrderRequest(string CustomerEmail, List<OrderItemRequest> Items);
+
+public record OrderItemDto(int ProductId, string ProductName, decimal UnitPrice, int Quantity, decimal LineTotal);
+
+public record OrderDto(
+    int Id,
+    string OrderNumber,
+    string CustomerEmail,
+    OrderStatus Status,
+    decimal TotalAmount,
+    DateTime CreatedAt,
+    DateTime? PaidAt,
+    List<OrderItemDto> Items);
+
+public record PayOrderRequest(
+    string CardHolderName,
+    string CardNumber,
+    string ExpireMonth,
+    string ExpireYear,
+    string Cvc);
+
+public record PaymentResultDto(
+    bool IsSuccess,
+    string OrderNumber,
+    OrderStatus OrderStatus,
+    decimal Amount,
+    string? ProviderPaymentId,
+    string? ErrorMessage,
+    bool IsReplay);
+
+public record LoginRequest(string Username, string Password);
+
+public record LoginResponse(string AccessToken, DateTime ExpiresAt);

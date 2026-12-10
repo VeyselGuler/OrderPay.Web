@@ -1,0 +1,28 @@
+@model LoginForm
+@{ ViewData["Title"] = "Admin girişi"; }
+<div class="row justify-content-center">
+    <div class="col-sm-8 col-md-5">
+        <h1 class="h3 mb-4">Admin girişi</h1>
+        @if (ViewData["Info"] is string info)
+        {
+            <div class="alert alert-warning">@info</div>
+        }
+        <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" class="card card-body shadow-sm">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="mb-3">
+                <label asp-for="Username" class="form-label"></label>
+                <input asp-for="Username" class="form-control" autocomplete="username" />
+                <span asp-validation-for="Username" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label"></label>
+                <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Giriş yap</button>
+        </form>
+        <p class="small text-muted mt-2">Demo hesabı API'nin appsettings.json dosyasındaki Admin bölümünde.</p>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
