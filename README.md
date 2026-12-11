@@ -45,7 +45,7 @@ Test kartları (API'deki sahte ödeme sağlayıcısı): herhangi bir kart başar
 | JWT taşıma | Token, şifreli + HttpOnly auth cookie'sinin claim'inde; `BearerTokenHandler` (DelegatingHandler) her isteğe ekler | Token tarayıcıdaki JavaScript'e açık olmaz; header ekleme tek yerde. |
 | Token süresi | Cookie ömrü JWT ömrüne eşit; API 401 dönerse `ApiErrorFilter` çıkış yapıp girişe yönlendirir | Süresi dolmuş token'la sessizce hata almak yerine kullanıcı tekrar giriş yapar. |
 | Ödeme tekrarı | Ödeme sayfası açılırken bir `Idempotency-Key` üretilir, form'da gizli alan olarak gider | Çift tıklama / yeniden gönderimde API ikinci kez para çekmez. Kart reddedilince yeni anahtar üretilir. |
-| Çift tıklama | Buton kilitlenir; yine de iki istek giderse ve biri hata alırsa sipariş durumu kontrol edilip ödendiyse başarı sayfası gösterilir | Tarayıcı son isteğin cevabını gösterir; kullanıcı ödenmiş siparişe "hata" görmemeli. |
+| Çift tıklama | Buton kilitlenir. Yine de iki istek giderse API geç kalanı 409 "işleniyor" ile reddeder; web ilk isteğin bitmesini kısa süre bekler, sipariş ödendiyse başarı sayfasını gösterir | Tarayıcı son isteğin cevabını gösterir; kullanıcı ödenmiş siparişe "hata" görmemeli. |
 | Fiyat | Sepette sadece ürünId → adet tutulur, fiyat her gösterimde API'den alınır | Asıl tutarı sipariş anında API hesaplar; istemciden gelen fiyata güvenilmez. |
 | Sipariş erişimi | Ödeme/başarı sayfası sadece bu oturumda oluşturulan siparişler için açılır | URL'deki id'yi değiştirerek başkasının siparişini görmek engellenir. |
 | Hatalar | API'nin ProblemDetails cevabı `ApiException`'a çevrilir; formda gösterilir ya da hata sayfasına düşer. API kapalıysa 503 sayfası | Kullanıcı ham hata görmez. |

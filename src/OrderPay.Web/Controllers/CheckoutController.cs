@@ -82,6 +82,7 @@ public class CheckoutController : Controller
         if (!ModelState.IsValid)
             return View(new PaymentViewModel { Order = order, Form = form });
 
+        var stillProcessing = false;
         try
         {
             var request = new PayOrderRequest(form.CardHolderName, form.CardNumber, form.ExpireMonth, form.ExpireYear, form.Cvc);
@@ -95,11 +96,13 @@ public class CheckoutController : Controller
         catch (ApiException ex) when (ex.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Conflict)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
+            stillProcessing = ex.StatusCode == HttpStatusCode.Conflict;
         }
 
         // Çift tıklamada iki istek aynı anda gidebilir; tarayıcı ikincinin cevabını gösterir.
-        // Hata alsak bile sipariş aslında (ilk istekle) ödenmişse kullanıcıya başarı sayfasını gösteriyoruz.
-        var fresh = await _api.GetOrderAsync(id, ct) ?? order;
+        // API ikinci isteğe "ilki hâlâ işleniyor" (409) der. Bu durumda ilk isteğin bitmesini kısa süre bekliyoruz;
+        // sipariş ödendiyse kullanıcı hata yerine başarı sayfasını görür.
+        var fresh = await WaitForPaymentAsync(id, order, stillProcessing, ct);
         if (fresh.Status == OrderStatus.Paid)
             return RedirectToAction(nameof(Success), new { id });
 
@@ -124,6 +127,21 @@ public class CheckoutController : Controller
             return RedirectToAction(nameof(Pay), new { id });
 
         return View(order);
+    }
+
+    private async Task<OrderDto> WaitForPaymentAsync(int id, OrderDto order, bool stillProcessing, CancellationToken ct)
+    {
+        var attempts = stillProcessing ? 10 : 1;
+        for (var i = 0; i < attempts; i++)
+        {
+            if (i > 0)
+                await Task.Delay(TimeSpan.FromMilliseconds(300), ct);
+
+            order = await _api.GetOrderAsync(id, ct) ?? order;
+            if (order.Status == OrderStatus.Paid)
+                break;
+        }
+        return order;
     }
 
     private async Task<OrderDto?> GetMyOrderAsync(int id, CancellationToken ct) =>
