@@ -8,20 +8,24 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body class="bg-light">
+<body>
 <header>
-    <nav class="navbar navbar-expand-sm navbar-dark bg-dark mb-4">
+    <nav class="navbar navbar-expand-lg navbar-light shop-nav mb-4">
         <div class="container">
-            <a class="navbar-brand" asp-controller="Home" asp-action="Index">OrderPay Mağaza</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+            <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">Order<span class="brand-accent">Pay</span></a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-controls="nav" aria-expanded="false" aria-label="Menüyü aç">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="nav">
+                <form asp-controller="Home" asp-action="Index" method="get" role="search" class="shop-search my-2 my-lg-0 me-lg-3">
+                    <input type="search" name="search" value="@Context.Request.Query["search"]" class="form-control"
+                           placeholder="Ürün veya kategori ara" aria-label="Ürün ara" maxlength="100" />
+                </form>
                 <ul class="navbar-nav me-auto">
                     <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Ürünler</a></li>
                     <li class="nav-item">
                         <a class="nav-link" asp-controller="Cart" asp-action="Index">
-                            Sepet <span class="badge text-bg-light">@Cart.Count</span>
+                            Sepet <span class="badge rounded-pill cart-count">@Cart.Count</span>
                         </a>
                     </li>
                     @if (User.IsInRole("Admin"))
@@ -60,8 +64,8 @@
         @RenderBody()
     </main>
 </div>
-<footer class="border-top footer text-muted bg-white">
-    <div class="container py-2 small">OrderPay API istemcisi · ASP.NET Core MVC</div>
+<footer class="shop-footer">
+    <div class="container py-4 small">© @DateTime.Now.Year OrderPay</div>
 </footer>
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

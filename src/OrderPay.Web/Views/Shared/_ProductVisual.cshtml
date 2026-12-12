@@ -1,0 +1,41 @@
+@model ProductDto
+@* Görseli olmayan ürün için kategoriye göre çizim; vitrin hiçbir zaman kırık resim göstermez. *@
+<div class="product-visual">
+    @if (!string.IsNullOrEmpty(Model.ImageUrl))
+    {
+        <img src="@Model.ImageUrl" alt="@Model.Name" loading="lazy" referrerpolicy="no-referrer" />
+    }
+    else
+    {
+        <svg viewBox="0 0 120 90" aria-hidden="true">
+            @switch (Model.Category)
+            {
+                case "Klavye":
+                    <rect x="10" y="25" width="100" height="42" rx="6" />
+                    <path d="M20 37h8M34 37h8M48 37h8M62 37h8M76 37h8M90 37h8M20 47h8M34 47h8M48 47h8M62 47h8M76 47h8M90 47h8M34 57h50" />
+                    break;
+                case "Mouse":
+                    <rect x="40" y="12" width="40" height="66" rx="20" />
+                    <path d="M60 12v26M40 38h40M60 22v7" />
+                    break;
+                case "Monitör":
+                    <rect x="16" y="10" width="88" height="54" rx="4" />
+                    <path d="M60 64v14M42 78h36" />
+                    break;
+                case "Kamera":
+                    <circle cx="60" cy="38" r="26" />
+                    <circle cx="60" cy="38" r="11" />
+                    <path d="M48 62l-8 16h40l-8-16" />
+                    break;
+                case "Ses":
+                    <path d="M26 56V46a34 34 0 0 1 68 0v10" />
+                    <rect x="20" y="52" width="16" height="26" rx="6" />
+                    <rect x="84" y="52" width="16" height="26" rx="6" />
+                    break;
+                default:
+                    <path d="M60 10l38 18v36L60 82 22 64V28zM22 28l38 18 38-18M60 46v36" />
+                    break;
+            }
+        </svg>
+    }
+</div>

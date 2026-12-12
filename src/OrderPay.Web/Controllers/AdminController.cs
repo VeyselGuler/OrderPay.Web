@@ -31,7 +31,8 @@ public class AdminController : Controller
 
         try
         {
-            var created = await _api.CreateProductAsync(new CreateProductRequest(form.Name.Trim(), form.Price, form.Stock), ct);
+            var created = await _api.CreateProductAsync(new CreateProductRequest(
+                form.Name.Trim(), form.Price, form.Stock, form.Description, form.Category, form.ImageUrl), ct);
             TempData["Success"] = $"\"{created.Name}\" eklendi.";
             return RedirectToAction(nameof(Products)); // Post/Redirect/Get: sayfa yenilenince ürün tekrar eklenmez.
         }

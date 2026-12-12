@@ -20,11 +20,13 @@ public class CartController : Controller
         View(await BuildCartAsync(_cart, _api, ct));
 
     [HttpPost]
-    public IActionResult Add(int productId, int quantity = 1)
+    public IActionResult Add(int productId, int quantity = 1, string? returnUrl = null)
     {
         _cart.Add(productId, Math.Max(quantity, 1));
         TempData["Success"] = "Ürün sepete eklendi.";
-        return RedirectToAction("Index", "Home");
+
+        // Müşteri kaldığı yerde (arama sonucu, ürün sayfası) kalsın; sadece site içi adrese dönülür.
+        return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction("Index", "Home");
     }
 
     [HttpPost]

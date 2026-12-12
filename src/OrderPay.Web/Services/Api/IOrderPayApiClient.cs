@@ -4,6 +4,11 @@ namespace OrderPay.Web.Services.Api;
 public interface IOrderPayApiClient
 {
     Task<List<ProductDto>> GetProductsAsync(CancellationToken ct = default);
+    Task<List<ProductDto>> SearchProductsAsync(string? search, string? category, ProductSort sort, CancellationToken ct = default);
+
+    /// <summary>Ürün yoksa null döner.</summary>
+    Task<ProductDto?> GetProductAsync(int id, CancellationToken ct = default);
+    Task<List<string>> GetCategoriesAsync(CancellationToken ct = default);
     Task<ProductDto> CreateProductAsync(CreateProductRequest request, CancellationToken ct = default);
 
     Task<OrderDto> CreateOrderAsync(CreateOrderRequest request, CancellationToken ct = default);

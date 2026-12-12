@@ -1,0 +1,52 @@
+@model ProductDetailViewModel
+@{
+    var p = Model.Product;
+    ViewData["Title"] = p.Name;
+}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a asp-action="Index">Ürünler</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index" asp-route-category="@p.Category">@p.Category</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@p.Name</li>
+    </ol>
+</nav>
+
+<div class="row g-4 g-lg-5 mb-5">
+    <div class="col-md-6">
+        <div class="card product-detail-visual"><partial name="_ProductVisual" model="p" /></div>
+    </div>
+    <div class="col-md-6">
+        <span class="product-category">@p.Category</span>
+        <h1 class="h2">@p.Name</h1>
+        <p class="product-price fs-3">@Format.Money(p.Price)</p>
+        @if (!string.IsNullOrWhiteSpace(p.Description))
+        {
+            <p class="product-description">@p.Description</p>
+        }
+        @if (p.Stock == 0)
+        {
+            <p class="text-danger fw-semibold">Bu ürün şu an tükendi.</p>
+        }
+        else
+        {
+            <p class="small @(p.Stock <= 5 ? "text-danger" : "text-success")">@(p.Stock <= 5 ? $"Son {p.Stock} ürün" : "Stokta var")</p>
+            <form asp-controller="Cart" asp-action="Add" method="post" class="d-flex gap-2">
+                <input type="hidden" name="productId" value="@p.Id" />
+                <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                <input type="number" name="quantity" value="1" min="1" max="@p.Stock" aria-label="Adet" class="form-control quantity-input" />
+                <button type="submit" class="btn btn-primary btn-lg flex-grow-1">Sepete ekle</button>
+            </form>
+        }
+    </div>
+</div>
+
+@if (Model.Related.Count > 0)
+{
+    <h2 class="h5 mb-3">Aynı kategoriden</h2>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+        @foreach (var r in Model.Related)
+        {
+            <div class="col"><partial name="_ProductCard" model="r" /></div>
+        }
+    </div>
+}

@@ -11,9 +11,18 @@ public enum OrderStatus
     Cancelled
 }
 
-public record ProductDto(int Id, string Name, decimal Price, int Stock);
+public record ProductDto(
+    int Id, string Name, decimal Price, int Stock, string Description, string Category, string? ImageUrl);
 
-public record CreateProductRequest(string Name, decimal Price, int Stock);
+public enum ProductSort
+{
+    Name,
+    PriceAsc,
+    PriceDesc
+}
+
+public record CreateProductRequest(
+    string Name, decimal Price, int Stock, string? Description, string? Category, string? ImageUrl);
 
 public record OrderItemRequest(int ProductId, int Quantity);
 

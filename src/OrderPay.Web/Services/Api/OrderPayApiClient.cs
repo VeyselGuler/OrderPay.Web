@@ -24,20 +24,33 @@ public class OrderPayApiClient : IOrderPayApiClient
     public Task<List<ProductDto>> GetProductsAsync(CancellationToken ct = default) =>
         GetAsync<List<ProductDto>>("api/products", ct);
 
+    public Task<List<ProductDto>> SearchProductsAsync(
+        string? search, string? category, ProductSort sort, CancellationToken ct = default)
+    {
+        // Kullanıcının yazdığı metin URL'ye elle eklenmez; QueryString.Create özel karakterleri kodlar.
+        var query = QueryString.Create(new Dictionary<string, string?>
+        {
+            ["search"] = search,
+            ["category"] = category,
+            ["sort"] = sort.ToString()
+        });
+        return GetAsync<List<ProductDto>>("api/products" + query, ct);
+    }
+
+    public Task<ProductDto?> GetProductAsync(int id, CancellationToken ct = default) =>
+        GetOrNullAsync<ProductDto>($"api/products/{id}", ct);
+
+    public Task<List<string>> GetCategoriesAsync(CancellationToken ct = default) =>
+        GetAsync<List<string>>("api/products/categories", ct);
+
     public Task<ProductDto> CreateProductAsync(CreateProductRequest request, CancellationToken ct = default) =>
         PostAsync<ProductDto>("api/products", request, ct);
 
     public Task<OrderDto> CreateOrderAsync(CreateOrderRequest request, CancellationToken ct = default) =>
         PostAsync<OrderDto>("api/orders", request, ct);
 
-    public async Task<OrderDto?> GetOrderAsync(int id, CancellationToken ct = default)
-    {
-        using var response = await _http.GetAsync($"api/orders/{id}", ct);
-        if (response.StatusCode == HttpStatusCode.NotFound)
-            return null;
-
-        return await ReadAsync<OrderDto>(response, ct);
-    }
+    public Task<OrderDto?> GetOrderAsync(int id, CancellationToken ct = default) =>
+        GetOrNullAsync<OrderDto>($"api/orders/{id}", ct);
 
     public Task<List<OrderDto>> GetOrdersAsync(int page, int pageSize, CancellationToken ct = default) =>
         GetAsync<List<OrderDto>>($"api/orders?page={page}&pageSize={pageSize}", ct);
@@ -74,6 +87,12 @@ public class OrderPayApiClient : IOrderPayApiClient
     {
         using var response = await _http.GetAsync(url, ct);
         return await ReadAsync<T>(response, ct);
+    }
+
+    private async Task<T?> GetOrNullAsync<T>(string url, CancellationToken ct) where T : class
+    {
+        using var response = await _http.GetAsync(url, ct);
+        return response.StatusCode == HttpStatusCode.NotFound ? null : await ReadAsync<T>(response, ct);
     }
 
     private async Task<T> PostAsync<T>(string url, object body, CancellationToken ct)

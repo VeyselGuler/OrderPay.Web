@@ -6,14 +6,15 @@ Veritabanı yok; tüm veri API'den gelir. Arayüz sade Bootstrap 5.
 ## Özellikler
 
 **Müşteri tarafı**
-- Ürün listesi (stok bilgisiyle)
+- Vitrin: arama, kategori filtresi, sıralama, ürün detay sayfası
+- Görseli olmayan ürüne kategori çizimi, mobil uyumlu tasarım
 - Sepet: ekle, adet güncelle, sil (session'da tutulur)
 - Sipariş oluşturma → ödeme sayfası → başarı sayfası
 - Kart reddedilirse sipariş kaybolmaz, başka kartla tekrar denenir
 
 **Admin tarafı** (API'den JWT ile giriş)
 - Sipariş listesi (sayfalı, ürün detaylarıyla)
-- Ürün ekleme
+- Ürün ekleme (kategori, açıklama, görsel)
 
 ## Çalıştırma
 

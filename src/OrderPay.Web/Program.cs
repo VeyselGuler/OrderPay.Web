@@ -67,6 +67,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+app.UseStatusCodePagesWithReExecute("/hata/{0}");
 app.UseStaticFiles();
 app.UseRouting();
 app.UseSession();

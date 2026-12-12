@@ -13,6 +13,27 @@
                 <span asp-validation-for="Form.Name" class="text-danger small"></span>
             </div>
             <div class="mb-3">
+                <label asp-for="Form.Category" class="form-label"></label>
+                <input asp-for="Form.Category" class="form-control" list="categories" placeholder="Genel" />
+                <datalist id="categories">
+                    @foreach (var c in Model.Products.Select(p => p.Category).Distinct())
+                    {
+                        <option value="@c"></option>
+                    }
+                </datalist>
+                <span asp-validation-for="Form.Category" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Form.Description" class="form-label"></label>
+                <textarea asp-for="Form.Description" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Form.Description" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Form.ImageUrl" class="form-label"></label>
+                <input asp-for="Form.ImageUrl" class="form-control" placeholder="https://..." />
+                <span asp-validation-for="Form.ImageUrl" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
                 <label asp-for="Form.Price" class="form-label"></label>
                 <input asp-for="Form.Price" type="number" step="0.01" min="0.01" class="form-control" />
                 <span asp-validation-for="Form.Price" class="text-danger small"></span>
@@ -29,14 +50,15 @@
         <div class="card shadow-sm">
             <table class="table mb-0">
                 <thead>
-                <tr><th>#</th><th>Ürün</th><th class="text-end">Fiyat</th><th class="text-end">Stok</th></tr>
+                <tr><th>#</th><th>Ürün</th><th>Kategori</th><th class="text-end">Fiyat</th><th class="text-end">Stok</th></tr>
                 </thead>
                 <tbody>
                 @foreach (var p in Model.Products)
                 {
                     <tr>
                         <td class="text-muted">@p.Id</td>
-                        <td>@p.Name</td>
+                        <td><a asp-controller="Home" asp-action="Product" asp-route-id="@p.Id">@p.Name</a></td>
+                        <td>@p.Category</td>
                         <td class="text-end">@Format.Money(p.Price)</td>
                         <td class="text-end">@p.Stock</td>
                     </tr>

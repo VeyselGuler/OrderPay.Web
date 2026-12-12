@@ -1,30 +1,60 @@
-@model List<ProductDto>
-@{ ViewData["Title"] = "Ürünler"; }
-<h1 class="h3 mb-4">Ürünler</h1>
-
-@if (Model.Count == 0)
-{
-    <p class="text-muted">Şu an satışta ürün yok.</p>
-}
-<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
-    @foreach (var p in Model)
+@model CatalogViewModel
+@{
+    ViewData["Title"] = Model.Category ?? "Ürünler";
+    var sorts = new (ProductSort Value, string Text)[]
     {
-        <div class="col">
-            <div class="card h-100 shadow-sm">
-                <div class="card-body d-flex flex-column">
-                    <h5 class="card-title">@p.Name</h5>
-                    <p class="fs-5 fw-semibold mb-1">@Format.Money(p.Price)</p>
-                    <p class="small @(p.Stock <= 5 ? "text-danger" : "text-muted")">
-                        @(p.Stock == 0 ? "Stokta yok" : $"Stok: {p.Stock}")
-                    </p>
-                    <form asp-controller="Cart" asp-action="Add" method="post" class="mt-auto d-flex gap-2">
-                        <input type="hidden" name="productId" value="@p.Id" />
-                        <input type="number" name="quantity" value="1" min="1" max="@Math.Max(p.Stock, 1)"
-                               class="form-control" style="max-width: 5rem" disabled="@(p.Stock == 0)" />
-                        <button type="submit" class="btn btn-primary flex-grow-1" disabled="@(p.Stock == 0)">Sepete ekle</button>
-                    </form>
-                </div>
-            </div>
-        </div>
+        (ProductSort.Name, "Ada göre"), (ProductSort.PriceAsc, "Önce en ucuz"), (ProductSort.PriceDesc, "Önce en pahalı")
+    };
+}
+
+@if (!Model.IsFiltered)
+{
+    <section class="hero mb-4">
+        <h1>Çalışma masanı tamamla</h1>
+        <p class="mb-0">Klavyeden monitöre, masanda ihtiyacın olan ekipman tek yerde.</p>
+    </section>
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <nav class="d-flex flex-wrap gap-2" aria-label="Kategoriler">
+        <a asp-action="Index" asp-route-search="@Model.Search" asp-route-sort="@Model.Sort"
+           class="chip @(string.IsNullOrEmpty(Model.Category) ? "active" : "")">Tümü</a>
+        @foreach (var c in Model.Categories)
+        {
+            <a asp-action="Index" asp-route-category="@c" asp-route-search="@Model.Search" asp-route-sort="@Model.Sort"
+               class="chip @(c == Model.Category ? "active" : "")">@c</a>
+        }
+    </nav>
+    <form asp-action="Index" method="get" class="d-flex align-items-center gap-2">
+        <input type="hidden" name="search" value="@Model.Search" />
+        <input type="hidden" name="category" value="@Model.Category" />
+        <label for="sort" class="small text-muted text-nowrap">Sırala</label>
+        <select id="sort" name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
+            @foreach (var s in sorts)
+            {
+                <option value="@s.Value" selected="@(s.Value == Model.Sort)">@s.Text</option>
+            }
+        </select>
+        <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Uygula</button></noscript>
+    </form>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Search))
+{
+    <p class="text-muted">"@Model.Search" için @Model.Products.Count ürün bulundu.</p>
+}
+
+@if (Model.Products.Count == 0)
+{
+    <div class="text-center py-5">
+        <h2 class="h5">Aradığın ürünü bulamadık</h2>
+        <p class="text-muted">Başka bir kelime deneyebilir veya tüm ürünlere bakabilirsin.</p>
+        <a asp-action="Index" class="btn btn-primary">Tüm ürünler</a>
+    </div>
+}
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+    @foreach (var p in Model.Products)
+    {
+        <div class="col"><partial name="_ProductCard" model="p" /></div>
     }
 </div>

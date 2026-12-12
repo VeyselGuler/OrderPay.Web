@@ -21,7 +21,9 @@
             </div>
             <button type="submit" class="btn btn-primary">Giriş yap</button>
         </form>
-        <p class="small text-muted mt-2">Demo hesabı API'nin appsettings.json dosyasındaki Admin bölümünde.</p>
+        <environment include="Development">
+            <p class="small text-muted mt-2">Demo hesabı API'nin appsettings.json dosyasındaki Admin bölümünde.</p>
+        </environment>
     </div>
 </div>
 

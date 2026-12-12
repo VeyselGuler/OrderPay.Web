@@ -16,10 +16,10 @@ public static class Format
 
     public static (string Text, string Css) Status(OrderStatus status) => status switch
     {
-        OrderStatus.Paid => ("Ödendi", "text-bg-success"),
-        OrderStatus.Pending => ("Ödeme bekliyor", "text-bg-warning"),
-        OrderStatus.PaymentFailed => ("Ödeme başarısız", "text-bg-danger"),
-        OrderStatus.Cancelled => ("İptal", "text-bg-secondary"),
-        _ => (status.ToString(), "text-bg-light")
+        OrderStatus.Paid => ("Ödendi", "bg-success"),
+        OrderStatus.Pending => ("Ödeme bekliyor", "bg-warning text-dark"),
+        OrderStatus.PaymentFailed => ("Ödeme başarısız", "bg-danger"),
+        OrderStatus.Cancelled => ("İptal", "bg-secondary"),
+        _ => (status.ToString(), "bg-light text-dark")
     };
 }

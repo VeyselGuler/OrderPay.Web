@@ -22,6 +22,19 @@ public class ProductForm
     [Display(Name = "Ürün adı")]
     public string Name { get; set; } = string.Empty;
 
+    [StringLength(60, ErrorMessage = "Kategori en fazla 60 karakter olabilir.")]
+    [Display(Name = "Kategori")]
+    public string? Category { get; set; }
+
+    [StringLength(2000, ErrorMessage = "Açıklama en fazla 2000 karakter olabilir.")]
+    [Display(Name = "Açıklama")]
+    public string? Description { get; set; }
+
+    [StringLength(500, ErrorMessage = "Görsel adresi en fazla 500 karakter olabilir.")]
+    [RegularExpression(@"^https://.+", ErrorMessage = "Görsel adresi https:// ile başlamalı.")]
+    [Display(Name = "Görsel adresi (isteğe bağlı)")]
+    public string? ImageUrl { get; set; }
+
     [Range(0.01, 1_000_000, ErrorMessage = "Fiyat 0'dan büyük olmalı.")]
     [Display(Name = "Fiyat (₺)")]
     public decimal Price { get; set; }

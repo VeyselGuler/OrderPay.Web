@@ -38,12 +38,14 @@
             <button type="submit" class="btn btn-success" id="pay-button">@Format.Money(Model.Order.TotalAmount) öde</button>
         </form>
 
+        <environment include="Development">
         <div class="small text-muted mt-3">
             <strong>Test kartları (sahte ödeme sağlayıcısı):</strong>
             herhangi bir kart → başarılı,
             <code>4111111111111129</code> → yetersiz bakiye,
             <code>4129111111111111</code> → kart bloke.
         </div>
+        </environment>
     </div>
     <div class="col-md-6">
         <partial name="_OrderSummary" model="Model.Order" />
