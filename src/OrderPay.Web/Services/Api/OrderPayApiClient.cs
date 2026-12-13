@@ -46,6 +46,28 @@ public class OrderPayApiClient : IOrderPayApiClient
     public Task<ProductDto> CreateProductAsync(CreateProductRequest request, CancellationToken ct = default) =>
         PostAsync<ProductDto>("api/products", request, ct);
 
+    public Task<List<AdminProductDto>> GetAdminProductsAsync(CancellationToken ct = default) =>
+        GetAsync<List<AdminProductDto>>("api/admin/products", ct);
+
+    public Task<AdminProductDto?> GetAdminProductAsync(int id, CancellationToken ct = default) =>
+        GetOrNullAsync<AdminProductDto>($"api/admin/products/{id}", ct);
+
+    public async Task<AdminProductDto> UpdateProductAsync(int id, UpdateProductRequest request, CancellationToken ct = default)
+    {
+        using var response = await _http.PutAsJsonAsync($"api/admin/products/{id}", request, Json, ct);
+        return await ReadAsync<AdminProductDto>(response, ct);
+    }
+
+    public async Task UploadProductImageAsync(int id, Stream content, CancellationToken ct = default)
+    {
+        using var form = new MultipartFormDataContent();
+        form.Add(new StreamContent(content), "file", "image"); // Dosya adını ve türünü API kendisi belirler.
+
+        using var response = await _http.PostAsync($"api/admin/products/{id}/image", form, ct);
+        if (!response.IsSuccessStatusCode)
+            throw await ApiException.FromResponseAsync(response, ct);
+    }
+
     public Task<OrderDto> CreateOrderAsync(CreateOrderRequest request, CancellationToken ct = default) =>
         PostAsync<OrderDto>("api/orders", request, ct);
 

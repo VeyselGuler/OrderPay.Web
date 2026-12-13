@@ -11,6 +11,13 @@ public interface IOrderPayApiClient
     Task<List<string>> GetCategoriesAsync(CancellationToken ct = default);
     Task<ProductDto> CreateProductAsync(CreateProductRequest request, CancellationToken ct = default);
 
+    Task<List<AdminProductDto>> GetAdminProductsAsync(CancellationToken ct = default);
+
+    /// <summary>Ürün yoksa null döner.</summary>
+    Task<AdminProductDto?> GetAdminProductAsync(int id, CancellationToken ct = default);
+    Task<AdminProductDto> UpdateProductAsync(int id, UpdateProductRequest request, CancellationToken ct = default);
+    Task UploadProductImageAsync(int id, Stream content, CancellationToken ct = default);
+
     Task<OrderDto> CreateOrderAsync(CreateOrderRequest request, CancellationToken ct = default);
     Task<OrderDto?> GetOrderAsync(int id, CancellationToken ct = default);
     Task<List<OrderDto>> GetOrdersAsync(int page, int pageSize, CancellationToken ct = default);

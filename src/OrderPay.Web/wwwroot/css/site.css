@@ -24,6 +24,9 @@ a { color: var(--shop-accent); }
   border-color: var(--shop-accent-dark);
 }
 
+/* Hata yokken boş uyarı kutusu görünmesin. */
+.validation-summary-valid { display: none; }
+
 .card { border-color: var(--shop-line); border-radius: .75rem; overflow: hidden; }
 
 /* Üst menü */
@@ -79,5 +82,8 @@ a { color: var(--shop-accent); }
 .product-add { position: relative; z-index: 1; }
 .product-description { white-space: pre-line; }
 .quantity-input { max-width: 6rem; }
+
+/* Yönetim */
+.admin-thumb { width: 64px; flex: none; border-radius: .5rem; overflow: hidden; }
 
 .shop-footer { border-top: 1px solid var(--shop-line); background: #fff; color: #62677d; margin-top: 2rem; }

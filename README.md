@@ -14,7 +14,8 @@ Veritabanı yok; tüm veri API'den gelir. Arayüz sade Bootstrap 5.
 
 **Admin tarafı** (API'den JWT ile giriş)
 - Sipariş listesi (sayfalı, ürün detaylarıyla)
-- Ürün ekleme (kategori, açıklama, görsel)
+- Ürün ekleme ve düzenleme, görsel yükleme, stok, satıştan kaldırma; "stok azalan" filtresi
+- Düzenlerken ürün değiştiyse (ör. satıldı) uyarı: yazılanlar kaybolmaz, güncel fiyat ve stok gösterilir
 
 ## Çalıştırma
 
@@ -33,7 +34,8 @@ dotnet run --project src/OrderPay.Web
 ```
 
 API adresi `appsettings.json` içindeki `OrderPayApi:BaseUrl` ile değiştirilir
-(ör. API Docker'da çalışıyorsa `http://localhost:8080`).
+(ör. API Docker'da çalışıyorsa `http://localhost:8080`). Tarayıcı API'ye farklı bir adresten ulaşıyorsa
+ürün görselleri için `OrderPayApi:PublicBaseUrl` ayrıca verilir.
 
 Test kartları (API'deki sahte ödeme sağlayıcısı): herhangi bir kart başarılı,
 `4111111111111129` yetersiz bakiye, `4129111111111111` kart bloke.

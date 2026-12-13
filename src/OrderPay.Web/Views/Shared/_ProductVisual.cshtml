@@ -1,9 +1,10 @@
 @model ProductDto
+@inject Microsoft.Extensions.Options.IOptions<OrderPayApiOptions> Api
 @* Görseli olmayan ürün için kategoriye göre çizim; vitrin hiçbir zaman kırık resim göstermez. *@
 <div class="product-visual">
     @if (!string.IsNullOrEmpty(Model.ImageUrl))
     {
-        <img src="@Model.ImageUrl" alt="@Model.Name" loading="lazy" referrerpolicy="no-referrer" />
+        <img src="@Api.Value.ImageSource(Model.ImageUrl)" alt="@Model.Name" loading="lazy" referrerpolicy="no-referrer" />
     }
     else
     {

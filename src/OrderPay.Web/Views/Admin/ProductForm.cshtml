@@ -1,0 +1,90 @@
+@model ProductEditViewModel
+@inject Microsoft.Extensions.Options.IOptions<OrderPayApiOptions> Api
+@{
+    var isNew = Model.Id is null;
+    ViewData["Title"] = isNew ? "Yeni ürün" : "Ürünü düzenle";
+}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a asp-action="Products">Ürün yönetimi</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li>
+    </ol>
+</nav>
+<h1 class="h3 mb-4">@ViewData["Title"]</h1>
+
+<form asp-action="@(isNew ? "NewProduct" : "EditProduct")" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="row g-4">
+    <div asp-validation-summary="ModelOnly" class="col-12 text-danger" role="alert"></div>
+    <div class="col-lg-8">
+        <div class="card card-body">
+            <div class="mb-3">
+                <label asp-for="Form.Name" class="form-label"></label>
+                <input asp-for="Form.Name" class="form-control" />
+                <span asp-validation-for="Form.Name" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Form.Category" class="form-label"></label>
+                <input asp-for="Form.Category" class="form-control" list="categories" placeholder="Genel" />
+                <datalist id="categories">
+                    @foreach (var c in Model.Categories)
+                    {
+                        <option value="@c"></option>
+                    }
+                </datalist>
+                <span asp-validation-for="Form.Category" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Form.Description" class="form-label"></label>
+                <textarea asp-for="Form.Description" class="form-control" rows="5"></textarea>
+                <span asp-validation-for="Form.Description" class="text-danger small"></span>
+            </div>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label asp-for="Form.Price" class="form-label"></label>
+                    <input asp-for="Form.Price" type="number" step="0.01" min="0.01" class="form-control" />
+                    <span asp-validation-for="Form.Price" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="Form.Stock" class="form-label"></label>
+                    <input asp-for="Form.Stock" type="number" min="0" class="form-control" />
+                    <span asp-validation-for="Form.Stock" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card card-body mb-3">
+            @if (!string.IsNullOrEmpty(Model.Form.ImageUrl))
+            {
+                <div class="product-visual rounded mb-3">
+                    <img src="@Api.Value.ImageSource(Model.Form.ImageUrl)" alt="Mevcut görsel" referrerpolicy="no-referrer" />
+                </div>
+                <div class="form-check mb-3">
+                    <input asp-for="Form.RemoveImage" class="form-check-input" />
+                    <label asp-for="Form.RemoveImage" class="form-check-label"></label>
+                </div>
+            }
+            <label asp-for="Form.Image" class="form-label"></label>
+            <input asp-for="Form.Image" type="file" accept="image/png,image/jpeg,image/webp" class="form-control" />
+            <div class="form-text">PNG, JPEG veya WebP, en fazla 2 MB.</div>
+            <span asp-validation-for="Form.Image" class="text-danger small"></span>
+        </div>
+        @if (!isNew)
+        {
+            <div class="card card-body mb-3">
+                <div class="form-check form-switch">
+                    <input asp-for="Form.IsActive" class="form-check-input" role="switch" />
+                    <label asp-for="Form.IsActive" class="form-check-label"></label>
+                </div>
+                <div class="form-text">Kapatırsan ürün mağazada görünmez, geçmiş siparişler etkilenmez.</div>
+            </div>
+            <input asp-for="Form.ImageUrl" type="hidden" />
+            <input asp-for="Form.Version" type="hidden" />
+        }
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">@(isNew ? "Ürünü ekle" : "Kaydet")</button>
+            <a asp-action="Products" class="btn btn-outline-secondary">Vazgeç</a>
+        </div>
+    </div>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

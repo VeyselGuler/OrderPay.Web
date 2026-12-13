@@ -61,6 +61,10 @@
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         }
+        @if (TempData["Warning"] is string warning)
+        {
+            <div class="alert alert-warning">@warning</div>
+        }
         @RenderBody()
     </main>
 </div>

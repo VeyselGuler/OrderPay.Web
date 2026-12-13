@@ -24,6 +24,18 @@ public enum ProductSort
 public record CreateProductRequest(
     string Name, decimal Price, int Stock, string? Description, string? Category, string? ImageUrl);
 
+/// <summary>Version: ürünün okunduğu andaki sürümü. Kaydederken geri gönderilir, ürün değiştiyse API 409 döner.</summary>
+public record AdminProductDto(
+    int Id, string Name, decimal Price, int Stock, string Description, string Category, string? ImageUrl,
+    bool IsActive, string Version)
+{
+    public ProductDto ToProduct() => new(Id, Name, Price, Stock, Description, Category, ImageUrl);
+}
+
+public record UpdateProductRequest(
+    string Name, decimal Price, int Stock, string? Description, string? Category, string? ImageUrl,
+    bool IsActive, string Version);
+
 public record OrderItemRequest(int ProductId, int Quantity);
 
 public record CreateOrderRequest(string CustomerEmail, List<OrderItemRequest> Items);
