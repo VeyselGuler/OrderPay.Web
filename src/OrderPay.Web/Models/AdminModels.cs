@@ -84,3 +84,44 @@ public class AdminOrdersViewModel
     public int PageSize { get; init; }
     public bool HasNextPage => Orders.Count == PageSize;
 }
+
+public class CouponForm
+{
+    [Required(ErrorMessage = "Kupon kodu zorunlu.")]
+    [StringLength(30, MinimumLength = 3, ErrorMessage = "Kod 3-30 karakter olmalı.")]
+    [Display(Name = "Kupon kodu")]
+    public string Code { get; set; } = string.Empty;
+
+    [Display(Name = "İndirim türü")]
+    public DiscountType DiscountType { get; set; }
+
+    [Range(0.01, 1_000_000, ErrorMessage = "İndirim 0'dan büyük olmalı.")]
+    [Display(Name = "İndirim (% veya ₺)")]
+    public decimal Value { get; set; } = 10;
+
+    [Range(0, 1_000_000, ErrorMessage = "0 ile 1.000.000 arasında olmalı.")]
+    [Display(Name = "En düşük sepet tutarı (₺)")]
+    public decimal MinOrderTotal { get; set; }
+
+    [Range(1, 1_000_000, ErrorMessage = "En az 1 olmalı.")]
+    [Display(Name = "Kullanım hakkı")]
+    public int? MaxUses { get; set; }
+
+    [DataType(DataType.Date)]
+    [Display(Name = "Son gün")]
+    public DateTime? LastDay { get; set; }
+
+    [StringLength(100, ErrorMessage = "En fazla 100 karakter olabilir.")]
+    [Display(Name = "Satış ortağı")]
+    public string? PartnerName { get; set; }
+
+    [Range(0, 50, ErrorMessage = "0 ile 50 arasında olmalı.")]
+    [Display(Name = "Komisyon (%)")]
+    public decimal? CommissionRate { get; set; }
+}
+
+public class AdminCouponsViewModel
+{
+    public List<AdminCouponDto> Coupons { get; init; } = new();
+    public List<PartnerCommissionDto> Commissions { get; init; } = new();
+}

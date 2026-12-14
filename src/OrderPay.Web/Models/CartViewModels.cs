@@ -9,7 +9,13 @@ public record CartLine(int ProductId, string Name, decimal UnitPrice, int Quanti
 public class CartViewModel
 {
     public List<CartLine> Lines { get; init; } = new();
-    public decimal Total => Lines.Sum(l => l.LineTotal);
+    public decimal Subtotal => Lines.Sum(l => l.LineTotal);
+    public string? CouponCode { get; init; }
+    public decimal Discount { get; init; }
+    public decimal Total => Subtotal - Discount;
+
+    /// <summary>Kupon bu sepette geçerli olmadığı için çıkarıldıysa nedeni.</summary>
+    public string? CouponWarning { get; init; }
     public bool IsEmpty => Lines.Count == 0;
 
     /// <summary>Satıştan kalktığı için bu sırada sepetten çıkarılan ürün var mı?</summary>

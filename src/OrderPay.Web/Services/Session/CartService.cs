@@ -9,6 +9,7 @@ namespace OrderPay.Web.Services.Session;
 public class CartService
 {
     private const string SessionKey = "cart";
+    private const string CouponKey = "coupon";
     public const int MaxQuantity = 99;
 
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -47,7 +48,22 @@ public class CartService
 
     public void Remove(int productId) => SetQuantity(productId, 0);
 
-    public void Clear() => Session.Remove(SessionKey);
+    /// <summary>Sadece kod tutulur; indirim her gösterimde API'ye sorulur.</summary>
+    public string? CouponCode
+    {
+        get => Session.GetString(CouponKey);
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value)) Session.Remove(CouponKey);
+            else Session.SetString(CouponKey, value.Trim());
+        }
+    }
+
+    public void Clear()
+    {
+        Session.Remove(SessionKey);
+        Session.Remove(CouponKey);
+    }
 
     private void Save(Dictionary<int, int> items) =>
         Session.SetString(SessionKey, JsonSerializer.Serialize(items));

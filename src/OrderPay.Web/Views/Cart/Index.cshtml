@@ -41,6 +41,23 @@
                 </div>
             </li>
         }
+        <li class="list-group-item py-3">
+            @if (Model.CouponCode is null)
+            {
+                <form asp-action="ApplyCoupon" method="post" class="d-flex gap-2 coupon-form">
+                    <input name="code" maxlength="30" required class="form-control form-control-sm" placeholder="Kupon kodu" aria-label="Kupon kodu" autocomplete="off" />
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Uygula</button>
+                </form>
+            }
+            else
+            {
+                <form asp-action="RemoveCoupon" method="post" class="d-flex align-items-center gap-2">
+                    <span class="text-success">Kupon: <strong>@Model.CouponCode</strong></span>
+                    <button type="submit" class="btn btn-sm btn-link text-danger p-0">Kaldır</button>
+                    <span class="text-success ms-auto">-@Format.Money(Model.Discount)</span>
+                </form>
+            }
+        </li>
         <li class="list-group-item py-3 d-flex justify-content-between fw-bold">
             <span>Toplam</span>
             <span>@Format.Money(Model.Total)</span>

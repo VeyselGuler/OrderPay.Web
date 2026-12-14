@@ -45,7 +45,7 @@ public record OrderItemRequest(int ProductId, int Quantity);
 
 public record ShippingAddressDto(string FullName, string Phone, string City, string District, string AddressLine);
 
-public record CreateOrderRequest(string CustomerEmail, List<OrderItemRequest> Items, ShippingAddressDto ShippingAddress);
+public record CreateOrderRequest(string CustomerEmail, List<OrderItemRequest> Items, ShippingAddressDto ShippingAddress, string? CouponCode);
 
 public record OrderItemDto(int ProductId, string ProductName, decimal UnitPrice, int Quantity, decimal LineTotal);
 
@@ -54,7 +54,9 @@ public record OrderDto(
     string OrderNumber,
     string CustomerEmail,
     OrderStatus Status,
-    decimal TotalAmount,
+    string? CouponCode,
+    decimal DiscountAmount,
+    decimal TotalAmount, // Ödenecek tutar, indirim düşülmüş
     DateTime CreatedAt,
     DateTime? PaidAt,
     List<OrderItemDto> Items,
@@ -105,3 +107,23 @@ public record UserDto(int Id, string FullName, string Email, string Role);
 
 public record AuthResponse(
     string AccessToken, DateTime ExpiresAt, string RefreshToken, DateTime RefreshTokenExpiresAt, UserDto User);
+
+public enum DiscountType
+{
+    Percent,
+    Amount
+}
+
+public record CouponQuoteDto(string Code, decimal Discount);
+
+public record CreateCouponRequest(
+    string Code, DiscountType DiscountType, decimal Value, decimal MinOrderTotal, int? MaxUses,
+    DateTime? ExpiresAt, string? PartnerName, decimal CommissionRate);
+
+public record SetCouponActiveRequest(bool IsActive);
+
+public record AdminCouponDto(
+    int Id, string Code, DiscountType DiscountType, decimal Value, decimal MinOrderTotal, int? MaxUses, int UsedCount,
+    DateTime? ExpiresAt, bool IsActive, string? PartnerName, decimal CommissionRate);
+
+public record PartnerCommissionDto(string PartnerName, int OrderCount, decimal Sales, decimal Pending, decimal Earned);

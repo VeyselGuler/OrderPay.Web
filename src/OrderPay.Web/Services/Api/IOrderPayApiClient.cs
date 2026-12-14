@@ -25,6 +25,13 @@ public interface IOrderPayApiClient
     Task<List<OrderDto>> GetOrdersAsync(
         int page, int pageSize, OrderStatus? status = null, bool refundPending = false, CancellationToken ct = default);
 
+    /// <summary>Kupon bu tutarda geçerli değilse nedenini taşıyan 400 (ApiException).</summary>
+    Task<CouponQuoteDto> GetCouponQuoteAsync(string code, decimal subtotal, CancellationToken ct = default);
+    Task<List<AdminCouponDto>> GetCouponsAsync(CancellationToken ct = default);
+    Task CreateCouponAsync(CreateCouponRequest request, CancellationToken ct = default);
+    Task SetCouponActiveAsync(int id, bool isActive, CancellationToken ct = default);
+    Task<List<PartnerCommissionDto>> GetCommissionsAsync(CancellationToken ct = default);
+
     // Sipariş adımları: sırası gelmemişse 400, sipariş bu sırada değiştiyse 409 (ApiException).
     Task<OrderDto> CancelOrderAsync(int id, string? reason, string? orderKey, CancellationToken ct = default);
     Task<OrderDto> RequestReturnAsync(int id, string? reason, string? orderKey, CancellationToken ct = default);

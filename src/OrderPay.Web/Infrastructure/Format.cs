@@ -10,6 +10,15 @@ public static class Format
 
     public static string Money(decimal value) => value.ToString("C2", Tr);
 
+    public static string Number(decimal value) => value.ToString("0.##", Tr);
+
+    public static string Discount(AdminCouponDto c) =>
+        c.DiscountType == DiscountType.Percent ? $"%{Number(c.Value)}" : Money(c.Value);
+
+    /// <summary>Kupon ertesi günün başında biter; ekranda geçerli olduğu son gün gösterilir.</summary>
+    public static string LastDay(DateTime expiresAt) =>
+        DateTime.SpecifyKind(expiresAt, DateTimeKind.Utc).ToLocalTime().AddTicks(-1).ToString("dd.MM.yyyy", Tr);
+
     // API tarihleri UTC tutuyor; ekranda yerel saate çeviriyoruz.
     public static string Date(DateTime value) =>
         DateTime.SpecifyKind(value, DateTimeKind.Utc).ToLocalTime().ToString("dd.MM.yyyy HH:mm", Tr);

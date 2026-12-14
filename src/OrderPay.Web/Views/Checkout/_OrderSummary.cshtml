@@ -12,6 +12,13 @@
                 <span>@Format.Money(item.LineTotal)</span>
             </li>
         }
+        @if (Model.CouponCode is not null)
+        {
+            <li class="list-group-item d-flex justify-content-between text-success">
+                <span>Kupon (@Model.CouponCode)</span>
+                <span>-@Format.Money(Model.DiscountAmount)</span>
+            </li>
+        }
         <li class="list-group-item d-flex justify-content-between fw-semibold">
             <span>Toplam</span>
             <span>@Format.Money(Model.TotalAmount)</span>

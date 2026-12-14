@@ -51,7 +51,7 @@ public class CheckoutController : Controller
         {
             var items = cart.Lines.Select(l => new OrderItemRequest(l.ProductId, l.Quantity)).ToList();
             var order = await _api.CreateOrderAsync(new CreateOrderRequest(form.CustomerEmail, items,
-                new ShippingAddressDto(form.FullName, form.Phone, form.City, form.District, form.AddressLine)), ct);
+                new ShippingAddressDto(form.FullName, form.Phone, form.City, form.District, form.AddressLine), cart.CouponCode), ct);
 
             _myOrders.Remember(order.Id, order.AccessKey);
             _cart.Clear();
@@ -175,7 +175,9 @@ public class CheckoutController : Controller
     {
         if (cart.HasRemovedItems)
             TempData["Warning"] = CartController.RemovedMessage;
-        return cart.IsEmpty || cart.HasRemovedItems || cart.HasStockProblem;
+        else if (cart.CouponWarning is not null)
+            TempData["Warning"] = cart.CouponWarning;
+        return cart.IsEmpty || cart.HasRemovedItems || cart.CouponWarning is not null || cart.HasStockProblem;
     }
 
     private static string NewKey() => Guid.NewGuid().ToString("N");

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -92,6 +93,26 @@ public class OrderPayApiClient : IOrderPayApiClient
         int page, int pageSize, OrderStatus? status = null, bool refundPending = false, CancellationToken ct = default) =>
         GetAsync<List<OrderDto>>(
             $"api/orders?page={page}&pageSize={pageSize}&status={status}&refundPending={refundPending}", ct);
+
+    public Task<CouponQuoteDto> GetCouponQuoteAsync(string code, decimal subtotal, CancellationToken ct = default) =>
+        GetAsync<CouponQuoteDto>(
+            $"api/coupons/{Uri.EscapeDataString(code)}?subtotal={subtotal.ToString(CultureInfo.InvariantCulture)}", ct);
+
+    public Task<List<AdminCouponDto>> GetCouponsAsync(CancellationToken ct = default) =>
+        GetAsync<List<AdminCouponDto>>("api/admin/coupons", ct);
+
+    public Task CreateCouponAsync(CreateCouponRequest request, CancellationToken ct = default) =>
+        PostAsync<AdminCouponDto>("api/admin/coupons", request, ct);
+
+    public async Task SetCouponActiveAsync(int id, bool isActive, CancellationToken ct = default)
+    {
+        using var response = await _http.PutAsJsonAsync(
+            $"api/admin/coupons/{id}/active", new SetCouponActiveRequest(isActive), Json, ct);
+        await ReadAsync<AdminCouponDto>(response, ct);
+    }
+
+    public Task<List<PartnerCommissionDto>> GetCommissionsAsync(CancellationToken ct = default) =>
+        GetAsync<List<PartnerCommissionDto>>("api/admin/commissions", ct);
 
     public Task<OrderDto> CancelOrderAsync(int id, string? reason, string? orderKey, CancellationToken ct = default) =>
         PostOrderStepAsync($"api/orders/{id}/cancel", new ReasonRequest(reason), orderKey, ct);

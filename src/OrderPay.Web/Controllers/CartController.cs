@@ -1,4 +1,7 @@
+using System.Net;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using OrderPay.Web.Infrastructure;
 using OrderPay.Web.Models;
 using OrderPay.Web.Services.Api;
 using OrderPay.Web.Services.Session;
@@ -23,6 +26,8 @@ public class CartController : Controller
         var cart = await BuildCartAsync(_cart, _api, ct);
         if (cart.HasRemovedItems)
             TempData["Warning"] = RemovedMessage;
+        else if (cart.CouponWarning is not null)
+            TempData["Warning"] = cart.CouponWarning;
         return View(cart);
     }
 
@@ -54,6 +59,26 @@ public class CartController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // Kod deneyerek kupon bulmaya karşı dakikalık sınır.
+    [HttpPost]
+    [EnableRateLimiting(RateLimits.Sensitive)]
+    public async Task<IActionResult> ApplyCoupon(string? code, CancellationToken ct)
+    {
+        _cart.CouponCode = code;
+        if (_cart.CouponCode is null)
+            TempData["Warning"] = "Kupon kodunu yaz.";
+        else if ((await BuildCartAsync(_cart, _api, ct)) is { CouponWarning: { } warning })
+            TempData["Warning"] = warning;
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    public IActionResult RemoveCoupon()
+    {
+        _cart.CouponCode = null;
+        return RedirectToAction(nameof(Index));
+    }
+
     /// <summary>
     /// Session'daki "ürünId → adet" bilgisini API'deki güncel ürünlerle birleştirir.
     /// Satıştan kalkan ürünler sepetten düşülür ve HasRemovedItems ile bildirilir.
@@ -79,6 +104,32 @@ public class CartController : Controller
             }
         }
 
-        return new CartViewModel { Lines = lines, HasRemovedItems = removed };
+        var (coupon, warning) = await CheckCouponAsync(cart, api, lines.Sum(l => l.LineTotal), ct);
+        return new CartViewModel
+        {
+            Lines = lines,
+            HasRemovedItems = removed,
+            CouponCode = coupon?.Code,
+            Discount = coupon?.Discount ?? 0,
+            CouponWarning = warning
+        };
+    }
+
+    /// <summary>Kupon artık geçerli değilse (süresi doldu, sepet küçüldü) sepetten çıkarılır ve nedeni gösterilir.</summary>
+    private static async Task<(CouponQuoteDto? Coupon, string? Warning)> CheckCouponAsync(
+        CartService cart, IOrderPayApiClient api, decimal subtotal, CancellationToken ct)
+    {
+        if (cart.CouponCode is not { } code || subtotal == 0)
+            return (null, null);
+
+        try
+        {
+            return (await api.GetCouponQuoteAsync(code, subtotal, ct), null);
+        }
+        catch (ApiException ex) when (ex.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.NotFound)
+        {
+            cart.CouponCode = null;
+            return (null, ex.StatusCode == HttpStatusCode.BadRequest ? ex.Message : "Bu kupon kodu geçerli değil.");
+        }
     }
 }

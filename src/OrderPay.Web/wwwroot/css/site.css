@@ -89,3 +89,5 @@ a { color: var(--shop-accent); }
 .admin-thumb { width: 64px; flex: none; border-radius: .5rem; overflow: hidden; }
 
 .shop-footer { border-top: 1px solid var(--shop-line); background: #fff; color: #62677d; margin-top: 2rem; }
+
+.coupon-form { max-width: 20rem; }

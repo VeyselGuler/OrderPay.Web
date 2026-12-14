@@ -1,0 +1,83 @@
+@model AdminCouponsViewModel
+@{ ViewData["Title"] = "Kuponlar"; }
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Kuponlar</h1>
+    <a asp-action="New" class="btn btn-primary">Yeni kupon</a>
+</div>
+
+<div class="card mb-5">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+            <tr>
+                <th>Kod</th><th>İndirim</th><th class="text-end">En düşük sepet</th><th class="text-end">Kullanım</th>
+                <th>Son gün</th><th>Satış ortağı</th><th>Durum</th><th></th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var c in Model.Coupons)
+            {
+                <tr>
+                    <td class="fw-semibold text-nowrap">@c.Code</td>
+                    <td class="text-nowrap">@Format.Discount(c)</td>
+                    <td class="text-end text-nowrap">@(c.MinOrderTotal > 0 ? Format.Money(c.MinOrderTotal) : "-")</td>
+                    <td class="text-end text-nowrap">@c.UsedCount / @(c.MaxUses?.ToString() ?? "sınırsız")</td>
+                    <td class="text-nowrap">@(c.ExpiresAt is { } end ? Format.LastDay(end) : "-")</td>
+                    <td>@(c.PartnerName is null ? "-" : $"{c.PartnerName} (%{Format.Number(c.CommissionRate)})")</td>
+                    <td>
+                        @if (c.ExpiresAt <= DateTime.UtcNow)
+                        {
+                            <span class="badge bg-secondary">Süresi doldu</span>
+                        }
+                        else
+                        {
+                            <span class="badge @(c.IsActive ? "bg-success" : "bg-secondary")">@(c.IsActive ? "Açık" : "Kapalı")</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        <form asp-action="SetActive" asp-route-id="@c.Id" method="post">
+                            <input type="hidden" name="isActive" value="@(c.IsActive ? "false" : "true")" />
+                            <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="@c.Code @(c.IsActive ? "kapat" : "aç")">@(c.IsActive ? "Kapat" : "Aç")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (Model.Coupons.Count == 0)
+            {
+                <tr><td colspan="8" class="text-center text-muted py-4">Henüz kupon yok.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<h2 class="h5">Satış ortağı komisyonları</h2>
+<p class="small text-muted">Komisyon, indirim sonrası tutardan hesaplanır ve 14 günlük iade süresi dolunca kesinleşir. İptal ve iade edilen siparişler sayılmaz.</p>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table mb-0 align-middle">
+            <thead>
+            <tr>
+                <th>Satış ortağı</th><th class="text-end">Sipariş</th><th class="text-end">Satış</th>
+                <th class="text-end">Bekleyen</th><th class="text-end">Kesinleşen</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var p in Model.Commissions)
+            {
+                <tr>
+                    <td>@p.PartnerName</td>
+                    <td class="text-end">@p.OrderCount</td>
+                    <td class="text-end text-nowrap">@Format.Money(p.Sales)</td>
+                    <td class="text-end text-nowrap">@Format.Money(p.Pending)</td>
+                    <td class="text-end text-nowrap fw-semibold">@Format.Money(p.Earned)</td>
+                </tr>
+            }
+            @if (Model.Commissions.Count == 0)
+            {
+                <tr><td colspan="5" class="text-center text-muted py-4">Henüz ortak kuponuyla ödenmiş sipariş yok.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

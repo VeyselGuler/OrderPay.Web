@@ -1,0 +1,73 @@
+@model CouponForm
+@{ ViewData["Title"] = "Yeni kupon"; }
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a asp-action="Index">Kuponlar</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Yeni kupon</li>
+    </ol>
+</nav>
+<h1 class="h3 mb-4">Yeni kupon</h1>
+
+<div class="row">
+    <div class="col-lg-8">
+        <form asp-action="New" method="post" class="card card-body">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2" role="alert"></div>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label asp-for="Code" class="form-label"></label>
+                    <input asp-for="Code" placeholder="INDIRIM10" autocomplete="off" class="form-control" />
+                    <div class="form-text">Harf, rakam ve tire. Büyük küçük harf fark etmez.</div>
+                    <span asp-validation-for="Code" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="DiscountType" class="form-label"></label>
+                    <select asp-for="DiscountType" class="form-select">
+                        <option value="@DiscountType.Percent">Yüzde (%)</option>
+                        <option value="@DiscountType.Amount">Sabit tutar (₺)</option>
+                    </select>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="Value" class="form-label"></label>
+                    <input asp-for="Value" type="number" step="0.01" min="0.01" class="form-control" />
+                    <div class="form-text">Yüzdede en fazla 90. Sabit tutar, en düşük sepet tutarından küçük olmalı.</div>
+                    <span asp-validation-for="Value" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="MinOrderTotal" class="form-label"></label>
+                    <input asp-for="MinOrderTotal" type="number" step="0.01" min="0" class="form-control" />
+                    <span asp-validation-for="MinOrderTotal" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="MaxUses" class="form-label"></label>
+                    <input asp-for="MaxUses" type="number" min="1" class="form-control" />
+                    <div class="form-text">Boş bırakırsan sınırsız.</div>
+                    <span asp-validation-for="MaxUses" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="LastDay" class="form-label"></label>
+                    <input asp-for="LastDay" type="date" class="form-control" />
+                    <div class="form-text">Bu gün de dahil. Boş bırakırsan süresiz.</div>
+                    <span asp-validation-for="LastDay" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="PartnerName" class="form-label"></label>
+                    <input asp-for="PartnerName"  class="form-control" />
+                    <div class="form-text">Kuponu tanıtan kişi. Normal kampanyada boş bırak.</div>
+                    <span asp-validation-for="PartnerName" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="CommissionRate" class="form-label"></label>
+                    <input asp-for="CommissionRate" type="number" step="0.01" min="0" max="50" class="form-control" />
+                    <span asp-validation-for="CommissionRate" class="text-danger small"></span>
+                </div>
+            </div>
+            <p class="small text-muted mt-3">Kupon oluşturulduktan sonra değiştirilemez, sadece açılıp kapatılır.</p>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Kuponu oluştur</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
