@@ -31,7 +31,7 @@ public class CheckoutController : Controller
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         var cart = await CartController.BuildCartAsync(_cart, _api, ct);
-        if (cart.IsEmpty)
+        if (NeedsAttention(cart))
             return RedirectToAction("Index", "Cart");
 
         var form = new CheckoutForm { CustomerEmail = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty };
@@ -42,7 +42,7 @@ public class CheckoutController : Controller
     public async Task<IActionResult> Index([Bind(Prefix = "Form")] CheckoutForm form, CancellationToken ct)
     {
         var cart = await CartController.BuildCartAsync(_cart, _api, ct);
-        if (cart.IsEmpty)
+        if (NeedsAttention(cart))
             return RedirectToAction("Index", "Cart");
 
         if (!ModelState.IsValid)
@@ -151,6 +151,14 @@ public class CheckoutController : Controller
 
     private Task<OrderDto?> GetMyOrderAsync(int id, CancellationToken ct) =>
         _api.GetOrderAsync(id, _myOrders.KeyOf(id), ct);
+
+    /// <summary>Sepet müşterinin gördüğünden farklıysa sipariş oluşturmadan önce sepete döndürürüz.</summary>
+    private bool NeedsAttention(CartViewModel cart)
+    {
+        if (cart.HasRemovedItems)
+            TempData["Warning"] = CartController.RemovedMessage;
+        return cart.IsEmpty || cart.HasRemovedItems || cart.HasStockProblem;
+    }
 
     private static string NewKey() => Guid.NewGuid().ToString("N");
 }

@@ -82,6 +82,8 @@ a { color: var(--shop-accent); }
 .product-add { position: relative; z-index: 1; }
 .product-description { white-space: pre-line; }
 .quantity-input { max-width: 6rem; }
+.cart-quantity { width: 5rem; }
+.shop-nav .nav-link { white-space: nowrap; }
 
 /* Yönetim */
 .admin-thumb { width: 64px; flex: none; border-radius: .5rem; overflow: hidden; }

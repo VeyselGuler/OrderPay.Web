@@ -16,8 +16,15 @@ public class CartController : Controller
         _api = api;
     }
 
-    public async Task<IActionResult> Index(CancellationToken ct) =>
-        View(await BuildCartAsync(_cart, _api, ct));
+    internal const string RemovedMessage = "Sepetindeki bazı ürünler artık satışta değil, sepetten çıkarıldı.";
+
+    public async Task<IActionResult> Index(CancellationToken ct)
+    {
+        var cart = await BuildCartAsync(_cart, _api, ct);
+        if (cart.HasRemovedItems)
+            TempData["Warning"] = RemovedMessage;
+        return View(cart);
+    }
 
     [HttpPost]
     public IActionResult Add(int productId, int quantity = 1, string? returnUrl = null)
@@ -32,7 +39,11 @@ public class CartController : Controller
     [HttpPost]
     public IActionResult Update(int productId, int quantity)
     {
-        _cart.SetQuantity(productId, quantity);
+        // Kutu boş bırakılırsa quantity 0 gelir; bunu "sil" sanıp ürünü sepetten atmayalım.
+        if (ModelState.IsValid)
+            _cart.SetQuantity(productId, quantity);
+        else
+            TempData["Warning"] = "Adet için bir sayı yaz. Ürünü çıkarmak istersen Sil'e bas.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -45,7 +56,7 @@ public class CartController : Controller
 
     /// <summary>
     /// Session'daki "ürünId → adet" bilgisini API'deki güncel ürünlerle birleştirir.
-    /// Satıştan kalkan ürünler sepetten sessizce düşülür.
+    /// Satıştan kalkan ürünler sepetten düşülür ve HasRemovedItems ile bildirilir.
     /// </summary>
     internal static async Task<CartViewModel> BuildCartAsync(CartService cart, IOrderPayApiClient api, CancellationToken ct)
     {
@@ -55,15 +66,19 @@ public class CartController : Controller
 
         var products = (await api.GetProductsAsync(ct)).ToDictionary(p => p.Id);
         var lines = new List<CartLine>();
+        var removed = false;
 
         foreach (var (productId, quantity) in items)
         {
             if (products.TryGetValue(productId, out var p))
                 lines.Add(new CartLine(p.Id, p.Name, p.Price, quantity, p.Stock));
             else
+            {
                 cart.Remove(productId);
+                removed = true;
+            }
         }
 
-        return new CartViewModel { Lines = lines };
+        return new CartViewModel { Lines = lines, HasRemovedItems = removed };
     }
 }

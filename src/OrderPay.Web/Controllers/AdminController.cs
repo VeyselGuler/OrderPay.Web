@@ -16,6 +16,8 @@ public class AdminController : Controller
 
     public AdminController(IOrderPayApiClient api) => _api = api;
 
+    public IActionResult Index() => RedirectToAction(nameof(Orders));
+
     public async Task<IActionResult> Orders(int page = 1, CancellationToken ct = default)
     {
         page = Math.Max(page, 1);

@@ -31,7 +31,7 @@ public class CartService
     {
         var items = new Dictionary<int, int>(GetItems());
         items.TryGetValue(productId, out var current);
-        items[productId] = Math.Clamp(current + quantity, 1, MaxQuantity);
+        items[productId] = Math.Clamp(current + Math.Min(quantity, MaxQuantity), 1, MaxQuantity);
         Save(items);
     }
 

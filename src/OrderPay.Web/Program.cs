@@ -18,6 +18,13 @@ builder.Services.AddControllersWithViews(o =>
 {
     o.Filters.Add<ApiErrorFilter>();
     o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()); // Tüm POST'larda CSRF koruması
+
+    // Sayı kutusuna harf yazılınca çıkan hazır mesajlar İngilizce; Türkçeleri:
+    var messages = o.ModelBindingMessageProvider;
+    messages.SetValueMustBeANumberAccessor(field => $"{field} sayı olmalı.");
+    messages.SetAttemptedValueIsInvalidAccessor((value, field) => $"{field} için geçersiz değer: {value}");
+    messages.SetValueMustNotBeNullAccessor(_ => "Bu alan boş bırakılamaz.");
+    messages.SetValueIsInvalidAccessor(value => $"Geçersiz değer: {value}");
 });
 
 builder.Services.AddHttpContextAccessor();

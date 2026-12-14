@@ -13,6 +13,9 @@
     <nav class="navbar navbar-expand-lg navbar-light shop-nav mb-4">
         <div class="container">
             <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">Order<span class="brand-accent">Pay</span></a>
+            <a class="nav-link d-lg-none ms-auto me-2" asp-controller="Cart" asp-action="Index">
+                Sepet <span class="badge rounded-pill cart-count">@Cart.Count</span>
+            </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-controls="nav" aria-expanded="false" aria-label="Menüyü aç">
                 <span class="navbar-toggler-icon"></span>
             </button>
@@ -23,7 +26,7 @@
                 </form>
                 <ul class="navbar-nav me-auto">
                     <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Ürünler</a></li>
-                    <li class="nav-item">
+                    <li class="nav-item d-none d-lg-block">
                         <a class="nav-link" asp-controller="Cart" asp-action="Index">
                             Sepet <span class="badge rounded-pill cart-count">@Cart.Count</span>
                         </a>
@@ -43,7 +46,7 @@
                         }
                         <li class="nav-item">
                             <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-                                <button type="submit" class="btn btn-link nav-link border-0">Çıkış (@User.Identity.Name)</button>
+                                <button type="submit" class="btn btn-link nav-link border-0" title="@User.Identity.Name">Çıkış<span class="d-lg-none d-xl-inline"> (@User.Identity.Name)</span></button>
                             </form>
                         </li>
                     }

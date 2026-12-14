@@ -1,4 +1,15 @@
-﻿// Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-// for details on configuring this project to bundle and minify static web assets.
+// Çift tıklama koruması: aynı form iki kez gönderilmez (iki sipariş, iki kayıt oluşmasın).
+// Doğrulama hatası varsa gönderim zaten iptal edilmiştir, form kilitlenmez.
+$(document).on('submit', 'form[method=post]', function (e) {
+    if (e.isDefaultPrevented()) return;
+    if ($(this).data('sent')) {
+        e.preventDefault();
+        return;
+    }
+    $(this).data('sent', true);
+});
 
-// Write your JavaScript code.
+// Geri tuşuyla dönülen sayfa bellekten açılır; kilit kalmasın.
+window.addEventListener('pageshow', function (e) {
+    if (e.persisted) $('form').removeData('sent');
+});
