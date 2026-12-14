@@ -88,8 +88,41 @@ public class OrderPayApiClient : IOrderPayApiClient
             message.Headers.Add("X-Order-Key", orderKey);
     }
 
-    public Task<List<OrderDto>> GetOrdersAsync(int page, int pageSize, CancellationToken ct = default) =>
-        GetAsync<List<OrderDto>>($"api/orders?page={page}&pageSize={pageSize}", ct);
+    public Task<List<OrderDto>> GetOrdersAsync(
+        int page, int pageSize, OrderStatus? status = null, bool refundPending = false, CancellationToken ct = default) =>
+        GetAsync<List<OrderDto>>(
+            $"api/orders?page={page}&pageSize={pageSize}&status={status}&refundPending={refundPending}", ct);
+
+    public Task<OrderDto> CancelOrderAsync(int id, string? reason, string? orderKey, CancellationToken ct = default) =>
+        PostOrderStepAsync($"api/orders/{id}/cancel", new ReasonRequest(reason), orderKey, ct);
+
+    public Task<OrderDto> RequestReturnAsync(int id, string? reason, string? orderKey, CancellationToken ct = default) =>
+        PostOrderStepAsync($"api/orders/{id}/return", new ReasonRequest(reason), orderKey, ct);
+
+    public Task<OrderDto> PrepareOrderAsync(int id, CancellationToken ct = default) =>
+        PostOrderStepAsync($"api/admin/orders/{id}/prepare", null, null, ct);
+
+    public Task<OrderDto> ShipOrderAsync(int id, ShipOrderRequest request, CancellationToken ct = default) =>
+        PostOrderStepAsync($"api/admin/orders/{id}/ship", request, null, ct);
+
+    public Task<OrderDto> DeliverOrderAsync(int id, CancellationToken ct = default) =>
+        PostOrderStepAsync($"api/admin/orders/{id}/deliver", null, null, ct);
+
+    public Task<OrderDto> DecideReturnAsync(int id, ReturnDecisionRequest request, CancellationToken ct = default) =>
+        PostOrderStepAsync($"api/admin/orders/{id}/return-decision", request, null, ct);
+
+    public Task<OrderDto> RetryRefundAsync(int id, CancellationToken ct = default) =>
+        PostOrderStepAsync($"api/admin/orders/{id}/retry-refund", null, null, ct);
+
+    private async Task<OrderDto> PostOrderStepAsync(string url, object? body, string? orderKey, CancellationToken ct)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, url);
+        if (body is not null)
+            message.Content = JsonContent.Create(body, body.GetType(), options: Json);
+        AddOrderKey(message, orderKey);
+        using var response = await _http.SendAsync(message, ct);
+        return await ReadAsync<OrderDto>(response, ct);
+    }
 
     public async Task<PaymentResultDto> PayOrderAsync(
         int orderId, PayOrderRequest request, string idempotencyKey, string? orderKey, CancellationToken ct = default)

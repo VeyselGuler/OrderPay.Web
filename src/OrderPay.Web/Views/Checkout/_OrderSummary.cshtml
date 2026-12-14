@@ -16,5 +16,13 @@
             <span>Toplam</span>
             <span>@Format.Money(Model.TotalAmount)</span>
         </li>
+        @if (Model.ShippingAddress is { } a)
+        {
+            <li class="list-group-item small">
+                <div class="text-muted">Teslimat adresi</div>
+                <div>@a.FullName, @a.Phone</div>
+                <div>@a.AddressLine, @a.District / @a.City</div>
+            </li>
+        }
     </ul>
 </div>

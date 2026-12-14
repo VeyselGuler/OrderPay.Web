@@ -2,6 +2,11 @@
 // Doğrulama hatası varsa gönderim zaten iptal edilmiştir, form kilitlenmez.
 $(document).on('submit', 'form[method=post]', function (e) {
     if (e.isDefaultPrevented()) return;
+    var question = $(this).data('confirm');
+    if (question && !$(this).data('sent') && !window.confirm(question)) {
+        e.preventDefault();
+        return;
+    }
     if ($(this).data('sent')) {
         e.preventDefault();
         return;

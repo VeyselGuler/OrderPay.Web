@@ -8,8 +8,36 @@
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <div class="mb-3">
                 <label asp-for="Form.CustomerEmail" class="form-label"></label>
-                <input asp-for="Form.CustomerEmail" class="form-control" placeholder="ornek@mail.com" />
+                <input asp-for="Form.CustomerEmail" class="form-control" autocomplete="email" placeholder="ornek@mail.com" />
                 <span asp-validation-for="Form.CustomerEmail" class="text-danger small"></span>
+            </div>
+            <h2 class="h6 mt-2">Teslimat adresi</h2>
+            <div class="mb-3">
+                <label asp-for="Form.FullName" class="form-label"></label>
+                <input asp-for="Form.FullName" class="form-control" autocomplete="name" />
+                <span asp-validation-for="Form.FullName" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Form.Phone" class="form-label"></label>
+                <input asp-for="Form.Phone" class="form-control" type="tel" autocomplete="tel" placeholder="0532 123 45 67" />
+                <span asp-validation-for="Form.Phone" class="text-danger small"></span>
+            </div>
+            <div class="row">
+            <div class="col-sm-6 mb-3">
+                <label asp-for="Form.City" class="form-label"></label>
+                <input asp-for="Form.City" class="form-control" autocomplete="address-level1" />
+                <span asp-validation-for="Form.City" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-6 mb-3">
+                <label asp-for="Form.District" class="form-label"></label>
+                <input asp-for="Form.District" class="form-control" autocomplete="address-level2" />
+                <span asp-validation-for="Form.District" class="text-danger small"></span>
+            </div>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Form.AddressLine" class="form-label"></label>
+                <textarea asp-for="Form.AddressLine" class="form-control" rows="2" autocomplete="street-address" placeholder="Mahalle, sokak, bina ve daire no"></textarea>
+                <span asp-validation-for="Form.AddressLine" class="text-danger small"></span>
             </div>
             @if (User.Identity?.IsAuthenticated != true)
             {
