@@ -22,7 +22,17 @@ public interface IOrderPayApiClient
 
     /// <summary>Sipariş yoksa ya da bu kullanıcıya ait değilse null döner. orderKey: misafir siparişinin erişim anahtarı.</summary>
     Task<OrderDto?> GetOrderAsync(int id, string? orderKey, CancellationToken ct = default);
-    Task<List<OrderDto>> GetOrdersAsync(int page, int pageSize, CancellationToken ct = default);
+    Task<List<OrderDto>> GetOrdersAsync(
+        int page, int pageSize, OrderStatus? status = null, bool refundPending = false, CancellationToken ct = default);
+
+    // Sipariş adımları: sırası gelmemişse 400, sipariş bu sırada değiştiyse 409 (ApiException).
+    Task<OrderDto> CancelOrderAsync(int id, string? reason, string? orderKey, CancellationToken ct = default);
+    Task<OrderDto> RequestReturnAsync(int id, string? reason, string? orderKey, CancellationToken ct = default);
+    Task<OrderDto> PrepareOrderAsync(int id, CancellationToken ct = default);
+    Task<OrderDto> ShipOrderAsync(int id, ShipOrderRequest request, CancellationToken ct = default);
+    Task<OrderDto> DeliverOrderAsync(int id, CancellationToken ct = default);
+    Task<OrderDto> DecideReturnAsync(int id, ReturnDecisionRequest request, CancellationToken ct = default);
+    Task<OrderDto> RetryRefundAsync(int id, CancellationToken ct = default);
 
     /// <summary>Giriş yapmış üyenin kendi siparişleri.</summary>
     Task<List<OrderDto>> GetMyOrdersAsync(int page, int pageSize, CancellationToken ct = default);

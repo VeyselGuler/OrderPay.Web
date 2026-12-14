@@ -13,6 +13,8 @@ Veritabanı yok; tüm veri API'den gelir. Arayüz sade Bootstrap 5.
 | **Ürün detayı** | **Ürün yönetimi** |
 | ![Ürün detayı](docs/images/urun-detay.png) | ![Ürün yönetimi](docs/images/urun-yonetimi.png) |
 
+![Sipariş takibi](docs/images/siparis-takip.png)
+
 ## Özellikler
 
 **Müşteri tarafı**
@@ -20,11 +22,12 @@ Veritabanı yok; tüm veri API'den gelir. Arayüz sade Bootstrap 5.
 - Görseli olmayan ürüne kategori çizimi, mobil uyumlu tasarım
 - Sepet: ekle, adet güncelle, sil (session'da tutulur)
 - Sipariş oluşturma → ödeme sayfası → başarı sayfası
+- Teslimat adresi (üyenin son adresi hazır gelir), sipariş takibi, iptal ve 14 gün içinde iade isteği
 - Üyelik: kayıt, giriş, "Siparişlerim", yarım kalan ödemeyi tamamlama. Üye olmadan da alışveriş yapılabilir
 - Kart reddedilirse sipariş kaybolmaz, başka kartla tekrar denenir
 
 **Admin tarafı** (aynı giriş sayfası, Admin rolü)
-- Sipariş listesi (sayfalı, ürün detaylarıyla)
+- Sipariş listesi (duruma göre filtreli); hazırla, kargoya ver, teslim et, iptal, iade onayı, bekleyen para iadesini tekrar deneme
 - Ürün ekleme ve düzenleme, görsel yükleme, stok, satıştan kaldırma; "stok azalan" filtresi
 - Düzenlerken ürün değiştiyse (ör. satıldı) uyarı: yazılanlar kaybolmaz, güncel fiyat ve stok gösterilir
 

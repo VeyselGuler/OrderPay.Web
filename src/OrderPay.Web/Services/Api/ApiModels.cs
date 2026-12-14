@@ -8,7 +8,12 @@ public enum OrderStatus
     Pending,
     Paid,
     PaymentFailed,
-    Cancelled
+    Cancelled,
+    Preparing,
+    Shipped,
+    Delivered,
+    ReturnRequested,
+    Returned
 }
 
 public record ProductDto(
@@ -38,7 +43,9 @@ public record UpdateProductRequest(
 
 public record OrderItemRequest(int ProductId, int Quantity);
 
-public record CreateOrderRequest(string CustomerEmail, List<OrderItemRequest> Items);
+public record ShippingAddressDto(string FullName, string Phone, string City, string District, string AddressLine);
+
+public record CreateOrderRequest(string CustomerEmail, List<OrderItemRequest> Items, ShippingAddressDto ShippingAddress);
 
 public record OrderItemDto(int ProductId, string ProductName, decimal UnitPrice, int Quantity, decimal LineTotal);
 
@@ -51,7 +58,26 @@ public record OrderDto(
     DateTime CreatedAt,
     DateTime? PaidAt,
     List<OrderItemDto> Items,
-    string? AccessKey = null); // Sadece sipariş oluşturulurken dolu gelir
+    ShippingAddressDto? ShippingAddress,
+    string? Carrier,
+    string? TrackingNumber,
+    DateTime? DeliveredAt,
+    bool IsRefundPending,
+    bool CanCancel, // Kurallar API'de; arayüz sadece butonu gösterip göstermeyeceğini öğrenir
+    bool CanReturn,
+    List<OrderEventDto> History, // Listelerde boş gelir
+    string? AccessKey = null) // Sadece sipariş oluşturulurken dolu gelir
+{
+    public bool CanPay => Status is OrderStatus.Pending or OrderStatus.PaymentFailed;
+}
+
+public record OrderEventDto(OrderStatus Status, string? Note, DateTime CreatedAt);
+
+public record ReasonRequest(string? Reason);
+
+public record ShipOrderRequest(string Carrier, string TrackingNumber);
+
+public record ReturnDecisionRequest(bool Approve, bool Restock, string? Note);
 
 public record PayOrderRequest(
     string CardHolderName,

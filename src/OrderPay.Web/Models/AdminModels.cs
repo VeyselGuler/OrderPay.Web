@@ -77,6 +77,8 @@ public class ProductEditViewModel
 
 public class AdminOrdersViewModel
 {
+    public OrderStatus? Status { get; init; }
+    public bool RefundPending { get; init; }
     public List<OrderDto> Orders { get; init; } = new();
     public int Page { get; init; }
     public int PageSize { get; init; }

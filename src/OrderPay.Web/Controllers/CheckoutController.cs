@@ -34,8 +34,7 @@ public class CheckoutController : Controller
         if (NeedsAttention(cart))
             return RedirectToAction("Index", "Cart");
 
-        var form = new CheckoutForm { CustomerEmail = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty };
-        return View(new CheckoutViewModel { Cart = cart, Form = form });
+        return View(new CheckoutViewModel { Cart = cart, Form = await PrefillAsync(ct) });
     }
 
     [HttpPost]
@@ -51,7 +50,8 @@ public class CheckoutController : Controller
         try
         {
             var items = cart.Lines.Select(l => new OrderItemRequest(l.ProductId, l.Quantity)).ToList();
-            var order = await _api.CreateOrderAsync(new CreateOrderRequest(form.CustomerEmail, items), ct);
+            var order = await _api.CreateOrderAsync(new CreateOrderRequest(form.CustomerEmail, items,
+                new ShippingAddressDto(form.FullName, form.Phone, form.City, form.District, form.AddressLine)), ct);
 
             _myOrders.Remember(order.Id, order.AccessKey);
             _cart.Clear();
@@ -70,8 +70,8 @@ public class CheckoutController : Controller
         var order = await GetMyOrderAsync(id, ct);
         if (order is null)
             return NotFound();
-        if (order.Status == OrderStatus.Paid)
-            return RedirectToAction(nameof(Success), new { id });
+        if (!order.CanPay)
+            return RedirectToAction("Details", "Order", new { id });
 
         return View(new PaymentViewModel { Order = order, Form = new PaymentForm { IdempotencyKey = NewKey() } });
     }
@@ -129,9 +129,27 @@ public class CheckoutController : Controller
         if (order is null)
             return NotFound();
         if (order.Status != OrderStatus.Paid)
-            return RedirectToAction(nameof(Pay), new { id });
+            return RedirectToAction("Details", "Order", new { id });
 
         return View(order);
+    }
+
+    /// <summary>Üye adresini her seferinde yeniden yazmasın: son siparişindeki adres hazır gelir.</summary>
+    private async Task<CheckoutForm> PrefillAsync(CancellationToken ct)
+    {
+        if (User.Identity?.IsAuthenticated != true)
+            return new CheckoutForm();
+
+        var last = (await _api.GetMyOrdersAsync(page: 1, pageSize: 1, ct)).FirstOrDefault()?.ShippingAddress;
+        return new CheckoutForm
+        {
+            CustomerEmail = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty,
+            FullName = last?.FullName ?? User.Identity.Name ?? string.Empty,
+            Phone = last?.Phone ?? string.Empty,
+            City = last?.City ?? string.Empty,
+            District = last?.District ?? string.Empty,
+            AddressLine = last?.AddressLine ?? string.Empty
+        };
     }
 
     private async Task<OrderDto> WaitForPaymentAsync(int id, OrderDto order, bool stillProcessing, CancellationToken ct)

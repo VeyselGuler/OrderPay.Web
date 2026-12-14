@@ -19,7 +19,12 @@ public static class Format
         OrderStatus.Paid => ("Ödendi", "bg-success"),
         OrderStatus.Pending => ("Ödeme bekliyor", "bg-warning text-dark"),
         OrderStatus.PaymentFailed => ("Ödeme başarısız", "bg-danger"),
-        OrderStatus.Cancelled => ("İptal", "bg-secondary"),
+        OrderStatus.Cancelled => ("İptal edildi", "bg-secondary"),
+        OrderStatus.Preparing => ("Hazırlanıyor", "bg-info text-dark"),
+        OrderStatus.Shipped => ("Kargoda", "bg-primary"),
+        OrderStatus.Delivered => ("Teslim edildi", "bg-success"),
+        OrderStatus.ReturnRequested => ("İade istendi", "bg-warning text-dark"),
+        OrderStatus.Returned => ("İade edildi", "bg-secondary"),
         _ => (status.ToString(), "bg-light text-dark")
     };
 }

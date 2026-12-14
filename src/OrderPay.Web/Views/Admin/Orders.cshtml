@@ -2,9 +2,18 @@
 @{ ViewData["Title"] = "Siparişler"; }
 <h1 class="h3 mb-4">Siparişler</h1>
 
+<nav class="d-flex flex-wrap gap-2 mb-3" aria-label="Sipariş filtresi">
+    <a asp-action="Orders" class="chip @(Model.Status is null && !Model.RefundPending ? "active" : "")">Tümü</a>
+    @foreach (var status in new[] { OrderStatus.Paid, OrderStatus.Preparing, OrderStatus.Shipped, OrderStatus.ReturnRequested })
+    {
+        <a asp-action="Orders" asp-route-status="@status" class="chip @(Model.Status == status ? "active" : "")">@Format.Status(status).Text</a>
+    }
+    <a asp-action="Orders" asp-route-refundPending="true" class="chip @(Model.RefundPending ? "active" : "")">Para iadesi bekleyen</a>
+</nav>
+
 @if (Model.Orders.Count == 0)
 {
-    <p class="text-muted">@(Model.Page == 1 ? "Henüz sipariş yok." : "Bu sayfada sipariş yok.")</p>
+    <p class="text-muted">@(Model.Page == 1 ? "Burada sipariş yok." : "Bu sayfada sipariş yok.")</p>
 }
 else
 {
@@ -28,22 +37,18 @@ else
                 <tr>
                     <td><code>@o.OrderNumber</code></td>
                     <td>@o.CustomerEmail</td>
-                    <td><partial name="_StatusBadge" model="o.Status" /></td>
+                    <td>
+                        <partial name="_StatusBadge" model="o.Status" />
+                        @if (o.IsRefundPending)
+                        {
+                            <span class="badge bg-danger">Para iadesi bekliyor</span>
+                        }
+                    </td>
                     <td class="text-end">@Format.Money(o.TotalAmount)</td>
                     <td class="small">@Format.Date(o.CreatedAt)</td>
                     <td class="small">@(o.PaidAt is { } paid ? Format.Date(paid) : "-")</td>
                     <td class="text-end">
-                        <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#items-@o.Id">Ürünler</button>
-                    </td>
-                </tr>
-                <tr class="collapse" id="items-@o.Id">
-                    <td colspan="7" class="bg-light">
-                        <ul class="mb-0 small">
-                            @foreach (var i in o.Items)
-                            {
-                                <li>@i.ProductName × @i.Quantity (@Format.Money(i.UnitPrice)) = @Format.Money(i.LineTotal)</li>
-                            }
-                        </ul>
+                        <a asp-action="Order" asp-route-id="@o.Id" class="btn btn-sm btn-outline-secondary">Aç</a>
                     </td>
                 </tr>
             }
@@ -56,11 +61,11 @@ else
 <nav class="mt-3 d-flex gap-2">
     @if (Model.Page > 1)
     {
-        <a asp-action="Orders" asp-route-page="@(Model.Page - 1)" class="btn btn-outline-secondary">← Önceki</a>
+        <a asp-action="Orders" asp-route-page="@(Model.Page - 1)" asp-route-status="@Model.Status" asp-route-refundPending="@Model.RefundPending" class="btn btn-outline-secondary">← Önceki</a>
     }
     <span class="align-self-center text-muted small">Sayfa @Model.Page</span>
     @if (Model.HasNextPage)
     {
-        <a asp-action="Orders" asp-route-page="@(Model.Page + 1)" class="btn btn-outline-secondary">Sonraki →</a>
+        <a asp-action="Orders" asp-route-page="@(Model.Page + 1)" asp-route-status="@Model.Status" asp-route-refundPending="@Model.RefundPending" class="btn btn-outline-secondary">Sonraki →</a>
     }
 </nav>

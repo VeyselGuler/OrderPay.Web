@@ -14,10 +14,13 @@
             <partial name="~/Views/Checkout/_OrderSummary.cshtml" model="order" />
             <div class="d-flex justify-content-between align-items-center mt-2">
                 <span class="small text-muted">@Format.Date(order.CreatedAt)</span>
-                @if (order.Status is OrderStatus.Pending or OrderStatus.PaymentFailed)
-                {
-                    <a asp-controller="Checkout" asp-action="Pay" asp-route-id="@order.Id" class="btn btn-sm btn-success">Ödemeyi tamamla</a>
-                }
+                <div class="d-flex gap-2">
+                    <a asp-controller="Order" asp-action="Details" asp-route-id="@order.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                    @if (order.CanPay)
+                    {
+                        <a asp-controller="Checkout" asp-action="Pay" asp-route-id="@order.Id" class="btn btn-sm btn-success">Ödemeyi tamamla</a>
+                    }
+                </div>
             </div>
         </div>
     }

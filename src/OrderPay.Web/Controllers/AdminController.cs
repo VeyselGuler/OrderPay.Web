@@ -18,11 +18,65 @@ public class AdminController : Controller
 
     public IActionResult Index() => RedirectToAction(nameof(Orders));
 
-    public async Task<IActionResult> Orders(int page = 1, CancellationToken ct = default)
+    public async Task<IActionResult> Orders(
+        OrderStatus? status, bool refundPending = false, int page = 1, CancellationToken ct = default)
     {
         page = Math.Max(page, 1);
-        var orders = await _api.GetOrdersAsync(page, PageSize, ct);
-        return View(new AdminOrdersViewModel { Orders = orders, Page = page, PageSize = PageSize });
+        return View(new AdminOrdersViewModel
+        {
+            Orders = await _api.GetOrdersAsync(page, PageSize, status, refundPending, ct),
+            Status = status,
+            RefundPending = refundPending,
+            Page = page,
+            PageSize = PageSize
+        });
+    }
+
+    public async Task<IActionResult> Order(int id, CancellationToken ct) =>
+        await _api.GetOrderAsync(id, orderKey: null, ct) is { } order ? View(order) : NotFound();
+
+    [HttpPost]
+    public Task<IActionResult> Prepare(int id, CancellationToken ct) =>
+        OrderStepAsync(id, "Sipariş hazırlanıyor olarak işaretlendi.", () => _api.PrepareOrderAsync(id, ct));
+
+    [HttpPost]
+    public Task<IActionResult> Ship(int id, string? carrier, string? trackingNumber, CancellationToken ct) =>
+        OrderStepAsync(id, "Sipariş kargoya verildi.",
+            () => _api.ShipOrderAsync(id, new ShipOrderRequest(carrier ?? "", trackingNumber ?? ""), ct));
+
+    [HttpPost]
+    public Task<IActionResult> Deliver(int id, CancellationToken ct) =>
+        OrderStepAsync(id, "Sipariş teslim edildi.", () => _api.DeliverOrderAsync(id, ct));
+
+    [HttpPost]
+    public Task<IActionResult> CancelOrder(int id, string? reason, CancellationToken ct) =>
+        OrderStepAsync(id, "Sipariş iptal edildi.", () => _api.CancelOrderAsync(id, reason, orderKey: null, ct));
+
+    [HttpPost]
+    public Task<IActionResult> DecideReturn(int id, bool approve, bool restock, string? note, CancellationToken ct) =>
+        OrderStepAsync(id, approve ? "İade onaylandı." : "İade isteği reddedildi.",
+            () => _api.DecideReturnAsync(id, new ReturnDecisionRequest(approve, restock, note), ct));
+
+    [HttpPost]
+    public Task<IActionResult> RetryRefund(int id, CancellationToken ct) =>
+        OrderStepAsync(id, "Para iadesi tamamlandı.", () => _api.RetryRefundAsync(id, ct));
+
+    /// <summary>Adımı çalıştırır, sonucu mesaj olarak gösterip sipariş sayfasına döner.</summary>
+    private async Task<IActionResult> OrderStepAsync(int id, string success, Func<Task<OrderDto>> step)
+    {
+        try
+        {
+            var order = await step();
+            if (order.IsRefundPending)
+                TempData["Warning"] = "Ödeme sağlayıcısı para iadesini henüz onaylamadı. Bu sayfadan tekrar deneyebilirsin.";
+            else
+                TempData["Success"] = success;
+        }
+        catch (ApiException ex) when (ex.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Conflict)
+        {
+            TempData["Warning"] = ex.Message; // Ör. müşteri bu sırada siparişi iptal etti
+        }
+        return RedirectToAction(nameof(Order), new { id });
     }
 
     public async Task<IActionResult> Products(ProductFilter filter, CancellationToken ct) =>
