@@ -1,5 +1,8 @@
 using System.Net;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using OrderPay.Web.Infrastructure;
 using OrderPay.Web.Models;
 using OrderPay.Web.Services.Api;
 using OrderPay.Web.Services.Session;
@@ -31,7 +34,8 @@ public class CheckoutController : Controller
         if (cart.IsEmpty)
             return RedirectToAction("Index", "Cart");
 
-        return View(new CheckoutViewModel { Cart = cart });
+        var form = new CheckoutForm { CustomerEmail = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty };
+        return View(new CheckoutViewModel { Cart = cart, Form = form });
     }
 
     [HttpPost]
@@ -49,7 +53,7 @@ public class CheckoutController : Controller
             var items = cart.Lines.Select(l => new OrderItemRequest(l.ProductId, l.Quantity)).ToList();
             var order = await _api.CreateOrderAsync(new CreateOrderRequest(form.CustomerEmail, items), ct);
 
-            _myOrders.Remember(order.Id);
+            _myOrders.Remember(order.Id, order.AccessKey);
             _cart.Clear();
             return RedirectToAction(nameof(Pay), new { id = order.Id });
         }
@@ -73,6 +77,7 @@ public class CheckoutController : Controller
     }
 
     [HttpPost]
+    [EnableRateLimiting(RateLimits.Sensitive)]
     public async Task<IActionResult> Pay(int id, [Bind(Prefix = "Form")] PaymentForm form, CancellationToken ct)
     {
         var order = await GetMyOrderAsync(id, ct);
@@ -86,7 +91,7 @@ public class CheckoutController : Controller
         try
         {
             var request = new PayOrderRequest(form.CardHolderName, form.CardNumber, form.ExpireMonth, form.ExpireYear, form.Cvc);
-            var result = await _api.PayOrderAsync(id, request, form.IdempotencyKey, ct);
+            var result = await _api.PayOrderAsync(id, request, form.IdempotencyKey, _myOrders.KeyOf(id), ct);
 
             if (result.IsSuccess)
                 return RedirectToAction(nameof(Success), new { id });
@@ -137,15 +142,15 @@ public class CheckoutController : Controller
             if (i > 0)
                 await Task.Delay(TimeSpan.FromMilliseconds(300), ct);
 
-            order = await _api.GetOrderAsync(id, ct) ?? order;
+            order = await GetMyOrderAsync(id, ct) ?? order;
             if (order.Status == OrderStatus.Paid)
                 break;
         }
         return order;
     }
 
-    private async Task<OrderDto?> GetMyOrderAsync(int id, CancellationToken ct) =>
-        _myOrders.Owns(id) ? await _api.GetOrderAsync(id, ct) : null;
+    private Task<OrderDto?> GetMyOrderAsync(int id, CancellationToken ct) =>
+        _api.GetOrderAsync(id, _myOrders.KeyOf(id), ct);
 
     private static string NewKey() => Guid.NewGuid().ToString("N");
 }

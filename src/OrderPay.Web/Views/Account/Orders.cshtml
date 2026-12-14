@@ -1,0 +1,39 @@
+@model MyOrdersViewModel
+@{ ViewData["Title"] = "Siparişlerim"; }
+<h1 class="h3 mb-4">Siparişlerim</h1>
+
+@if (Model.Orders.Count == 0)
+{
+    <p class="text-muted">@(Model.Page == 1 ? "Henüz siparişin yok." : "Bu sayfada sipariş yok.")</p>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Ürünlere göz at</a>
+}
+<div class="row g-4">
+    @foreach (var order in Model.Orders)
+    {
+        <div class="col-md-6">
+            <partial name="~/Views/Checkout/_OrderSummary.cshtml" model="order" />
+            <div class="d-flex justify-content-between align-items-center mt-2">
+                <span class="small text-muted">@Format.Date(order.CreatedAt)</span>
+                @if (order.Status is OrderStatus.Pending or OrderStatus.PaymentFailed)
+                {
+                    <a asp-controller="Checkout" asp-action="Pay" asp-route-id="@order.Id" class="btn btn-sm btn-success">Ödemeyi tamamla</a>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@if (Model.Page > 1 || Model.HasNextPage)
+{
+    <nav class="mt-4 d-flex gap-2">
+        @if (Model.Page > 1)
+        {
+            <a asp-action="Orders" asp-route-page="@(Model.Page - 1)" class="btn btn-outline-secondary">← Önceki</a>
+        }
+        <span class="align-self-center text-muted small">Sayfa @Model.Page</span>
+        @if (Model.HasNextPage)
+        {
+            <a asp-action="Orders" asp-route-page="@(Model.Page + 1)" class="btn btn-outline-secondary">Sonraki →</a>
+        }
+    </nav>
+}

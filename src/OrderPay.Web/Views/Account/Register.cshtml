@@ -1,0 +1,38 @@
+@model RegisterForm
+@{ ViewData["Title"] = "Üye ol"; }
+<div class="row justify-content-center">
+    <div class="col-sm-8 col-md-5">
+        <h1 class="h3 mb-4">Üye ol</h1>
+        @if (ViewData["Info"] is string info)
+        {
+            <div class="alert alert-warning">@info</div>
+        }
+        <form asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" class="card card-body shadow-sm">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="mb-3">
+                <label asp-for="FullName" class="form-label"></label>
+                <input asp-for="FullName" class="form-control" autocomplete="name" />
+                <span asp-validation-for="FullName" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" autocomplete="username" />
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label"></label>
+                <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="PasswordAgain" class="form-label"></label>
+                <input asp-for="PasswordAgain" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="PasswordAgain" class="text-danger small"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Hesap aç</button>
+        </form>
+        <p class="mt-3">Zaten üye misin? <a asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]">Giriş yap</a></p>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

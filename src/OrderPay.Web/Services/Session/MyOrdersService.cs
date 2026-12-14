@@ -3,12 +3,12 @@ using System.Text.Json;
 namespace OrderPay.Web.Services.Session;
 
 /// <summary>
-/// Bu oturumda oluşturulan siparişlerin id'leri. Ödeme sayfası sadece bu siparişler için açılır;
-/// böylece biri URL'deki id'yi değiştirip başkasının siparişini göremez/ödeyemez.
+/// Bu oturumda oluşturulan siparişlerin erişim anahtarları. Misafir, üye olmadan siparişini bu anahtarla öder.
+/// Siparişin kime ait olduğuna burada değil API'de karar verilir; URL'deki id'yi değiştirmek işe yaramaz.
 /// </summary>
 public class MyOrdersService
 {
-    private const string SessionKey = "my-orders";
+    private const string SessionKey = "order-keys";
 
     private readonly IHttpContextAccessor _httpContextAccessor;
 
@@ -16,18 +16,21 @@ public class MyOrdersService
 
     private ISession Session => _httpContextAccessor.HttpContext!.Session;
 
-    public void Remember(int orderId)
+    public void Remember(int orderId, string? accessKey)
     {
-        var ids = GetIds();
-        if (ids.Add(orderId))
-            Session.SetString(SessionKey, JsonSerializer.Serialize(ids));
+        if (string.IsNullOrEmpty(accessKey))
+            return;
+        var keys = GetKeys();
+        keys[orderId] = accessKey;
+        Session.SetString(SessionKey, JsonSerializer.Serialize(keys));
     }
 
-    public bool Owns(int orderId) => GetIds().Contains(orderId);
+    /// <summary>Anahtar yoksa null; üye ise kendi siparişine giriş bilgisiyle erişir.</summary>
+    public string? KeyOf(int orderId) => GetKeys().GetValueOrDefault(orderId);
 
-    private HashSet<int> GetIds()
+    private Dictionary<int, string> GetKeys()
     {
         var json = Session.GetString(SessionKey);
-        return json is null ? new HashSet<int>() : JsonSerializer.Deserialize<HashSet<int>>(json) ?? new HashSet<int>();
+        return json is null ? new() : JsonSerializer.Deserialize<Dictionary<int, string>>(json) ?? new();
     }
 }

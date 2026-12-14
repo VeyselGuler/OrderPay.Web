@@ -1,8 +1,8 @@
 @model LoginForm
-@{ ViewData["Title"] = "Admin girişi"; }
+@{ ViewData["Title"] = "Giriş yap"; }
 <div class="row justify-content-center">
     <div class="col-sm-8 col-md-5">
-        <h1 class="h3 mb-4">Admin girişi</h1>
+        <h1 class="h3 mb-4">Giriş yap</h1>
         @if (ViewData["Info"] is string info)
         {
             <div class="alert alert-warning">@info</div>
@@ -10,19 +10,24 @@
         <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" class="card card-body shadow-sm">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <div class="mb-3">
-                <label asp-for="Username" class="form-label"></label>
-                <input asp-for="Username" class="form-control" autocomplete="username" />
-                <span asp-validation-for="Username" class="text-danger small"></span>
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" autocomplete="username" />
+                <span asp-validation-for="Email" class="text-danger small"></span>
             </div>
             <div class="mb-3">
                 <label asp-for="Password" class="form-label"></label>
                 <input asp-for="Password" class="form-control" autocomplete="current-password" />
                 <span asp-validation-for="Password" class="text-danger small"></span>
             </div>
+            <div class="form-check mb-3">
+                <input asp-for="RememberMe" class="form-check-input" />
+                <label asp-for="RememberMe" class="form-check-label"></label>
+            </div>
             <button type="submit" class="btn btn-primary">Giriş yap</button>
         </form>
+        <p class="mt-3">Hesabın yok mu? <a asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]">Üye ol</a></p>
         <environment include="Development">
-            <p class="small text-muted mt-2">Demo hesabı API'nin appsettings.json dosyasındaki Admin bölümünde.</p>
+            <p class="small text-muted">Demo yönetici hesabı API'nin appsettings.json dosyasındaki Admin bölümünde.</p>
         </environment>
     </div>
 </div>

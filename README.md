@@ -10,9 +10,10 @@ Veritabanı yok; tüm veri API'den gelir. Arayüz sade Bootstrap 5.
 - Görseli olmayan ürüne kategori çizimi, mobil uyumlu tasarım
 - Sepet: ekle, adet güncelle, sil (session'da tutulur)
 - Sipariş oluşturma → ödeme sayfası → başarı sayfası
+- Üyelik: kayıt, giriş, "Siparişlerim", yarım kalan ödemeyi tamamlama. Üye olmadan da alışveriş yapılabilir
 - Kart reddedilirse sipariş kaybolmaz, başka kartla tekrar denenir
 
-**Admin tarafı** (API'den JWT ile giriş)
+**Admin tarafı** (aynı giriş sayfası, Admin rolü)
 - Sipariş listesi (sayfalı, ürün detaylarıyla)
 - Ürün ekleme ve düzenleme, görsel yükleme, stok, satıştan kaldırma; "stok azalan" filtresi
 - Düzenlerken ürün değiştiyse (ör. satıldı) uyarı: yazılanlar kaybolmaz, güncel fiyat ve stok gösterilir
@@ -46,14 +47,16 @@ Test kartları (API'deki sahte ödeme sağlayıcısı): herhangi bir kart başar
 |---|---|---|
 | HTTP istemcisi | `IHttpClientFactory` + typed client (`OrderPayApiClient`) | `new HttpClient()` ile socket tükenmesi ve DNS önbellek sorunları yaşanmaz; controller'lar HTTP detayını bilmez. |
 | JWT taşıma | Token, şifreli + HttpOnly auth cookie'sinin claim'inde; `BearerTokenHandler` (DelegatingHandler) her isteğe ekler | Token tarayıcıdaki JavaScript'e açık olmaz; header ekleme tek yerde. |
-| Token süresi | Cookie ömrü JWT ömrüne eşit; API 401 dönerse `ApiErrorFilter` çıkış yapıp girişe yönlendirir | Süresi dolmuş token'la sessizce hata almak yerine kullanıcı tekrar giriş yapar. |
+| Token süresi | JWT 15 dakikada biter; `UserSession` bitmeden refresh token ile yeniler. Yenilenemezse kullanıcı girişe yönlendirilir | Çalınan JWT kısa süre işe yarar, kullanıcı ise 14 gün boyunca tekrar giriş yapmaz. |
+| Aynı anda yenileme | Aynı refresh token için tek istek atılır, sonucu 1 dakika paylaşılır | Token tek kullanımlık. İki sekme aynı anda yenilerse API bunu hırsızlık sayıp oturumu kapatırdı. |
+| Çıkış | Cookie silinir, API'deki refresh token iptal edilir, session temizlenir | Kopyalanmış bir cookie en fazla 15 dakika kadar daha çalışır; JWT'nin geri alınamamasının bedeli. |
 | Ödeme tekrarı | Ödeme sayfası açılırken bir `Idempotency-Key` üretilir, form'da gizli alan olarak gider | Çift tıklama / yeniden gönderimde API ikinci kez para çekmez. Kart reddedilince yeni anahtar üretilir. |
 | Çift tıklama | Buton kilitlenir. Yine de iki istek giderse API geç kalanı 409 "işleniyor" ile reddeder; web ilk isteğin bitmesini kısa süre bekler, sipariş ödendiyse başarı sayfasını gösterir | Tarayıcı son isteğin cevabını gösterir; kullanıcı ödenmiş siparişe "hata" görmemeli. |
 | Fiyat | Sepette sadece ürünId → adet tutulur, fiyat her gösterimde API'den alınır | Asıl tutarı sipariş anında API hesaplar; istemciden gelen fiyata güvenilmez. |
-| Sipariş erişimi | Ödeme/başarı sayfası sadece bu oturumda oluşturulan siparişler için açılır | URL'deki id'yi değiştirerek başkasının siparişini görmek engellenir. |
+| Sipariş erişimi | Siparişin kime ait olduğuna API karar verir: üye token'ıyla, misafir session'daki erişim anahtarıyla erişir | URL'deki id'yi değiştirerek başkasının siparişini görmek engellenir. |
 | Hatalar | API'nin ProblemDetails cevabı `ApiException`'a çevrilir; formda gösterilir ya da hata sayfasına düşer. API kapalıysa 503 sayfası | Kullanıcı ham hata görmez. |
 | Kart verisi | Kart numarası ve CVC saklanmaz, hata sonrası sayfaya geri basılmaz | Kart verisi sadece API'ye iletilir. |
-| Güvenlik | Tüm POST'larda antiforgery, giriş sonrası sadece yerel adrese yönlendirme | CSRF ve open redirect'e karşı. |
+| Güvenlik | Tüm POST'larda antiforgery, giriş sonrası sadece yerel adrese yönlendirme; giriş, kayıt ve ödemede IP başına dakikada 10 deneme | CSRF, open redirect ve şifre denemelerine karşı. Proxy arkasında gerçek IP için `UseForwardedHeaders` gerekir. |
 
 ## Proje yapısı
 
@@ -62,7 +65,7 @@ src/OrderPay.Web
 ├── Controllers        Home (vitrin), Cart, Checkout, Account, Admin
 ├── Services/Api       ApiModels, IOrderPayApiClient, OrderPayApiClient, BearerTokenHandler, ApiException
 ├── Services/Session   CartService, MyOrdersService
-├── Infrastructure     ApiErrorFilter, Format (para/tarih/durum)
+├── Infrastructure     ApiErrorFilter, UserSession (oturum yenileme), RateLimits, Format (para/tarih/durum)
 ├── Models             Form ve view model'leri
 └── Views
 ```

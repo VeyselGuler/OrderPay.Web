@@ -11,6 +11,11 @@
                 <input asp-for="Form.CustomerEmail" class="form-control" placeholder="ornek@mail.com" />
                 <span asp-validation-for="Form.CustomerEmail" class="text-danger small"></span>
             </div>
+            @if (User.Identity?.IsAuthenticated != true)
+            {
+                <p class="small">Üye olmadan da alışveriş yapabilirsin. Siparişlerini hesabında görmek için
+                    <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="/Checkout">giriş yap</a>.</p>
+            }
             <button type="submit" class="btn btn-success">Siparişi oluştur ve ödemeye geç</button>
             <p class="small text-muted mt-2 mb-0">Kesin tutar sipariş oluşturulurken güncel fiyatlarla hesaplanır.</p>
         </form>

@@ -45,6 +45,7 @@ public class HomeController : Controller
 
     // Boş 404 sayfası yerine mağaza tasarımıyla hata sayfası (Program.cs: UseStatusCodePagesWithReExecute).
     [Route("hata/{code:int}")]
+    [IgnoreAntiforgeryToken] // Hatalı bir POST da bu sayfaya düşebilir; burada hiçbir işlem yapılmıyor.
     public IActionResult Status(int code) => View(code);
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

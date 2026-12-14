@@ -1,7 +1,16 @@
 @model int
-@{ ViewData["Title"] = Model == 404 ? "Sayfa bulunamadı" : "Hata"; }
+@{
+    var (title, text) = Model switch
+    {
+        404 => ("Aradığın sayfayı bulamadık", "Ürün kaldırılmış ya da adres yanlış olabilir."),
+        403 => ("Bu sayfayı görme yetkin yok", "Bu bölüm sadece mağaza yöneticisine açık."),
+        429 => ("Çok fazla deneme yaptın", "Güvenlik için kısa bir ara verdik. Bir dakika sonra tekrar deneyebilirsin."),
+        _ => ("İşlem tamamlanamadı", "Sayfayı yenileyip tekrar deneyebilirsin.")
+    };
+    ViewData["Title"] = title;
+}
 <div class="text-center py-5">
-    <h1 class="h3">@(Model == 404 ? "Aradığın sayfayı bulamadık" : "İşlem tamamlanamadı")</h1>
-    <p class="text-muted">@(Model == 404 ? "Ürün kaldırılmış ya da adres yanlış olabilir." : "Sayfayı yenileyip tekrar deneyebilirsin.")</p>
+    <h1 class="h3">@title</h1>
+    <p class="text-muted">@text</p>
     <a asp-action="Index" class="btn btn-primary">Ürünlere dön</a>
 </div>

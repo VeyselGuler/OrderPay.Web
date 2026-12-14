@@ -50,7 +50,8 @@ public record OrderDto(
     decimal TotalAmount,
     DateTime CreatedAt,
     DateTime? PaidAt,
-    List<OrderItemDto> Items);
+    List<OrderItemDto> Items,
+    string? AccessKey = null); // Sadece sipariş oluşturulurken dolu gelir
 
 public record PayOrderRequest(
     string CardHolderName,
@@ -68,6 +69,13 @@ public record PaymentResultDto(
     string? ErrorMessage,
     bool IsReplay);
 
-public record LoginRequest(string Username, string Password);
+public record RegisterRequest(string FullName, string Email, string Password);
 
-public record LoginResponse(string AccessToken, DateTime ExpiresAt);
+public record LoginRequest(string Email, string Password);
+
+public record RefreshRequest(string RefreshToken);
+
+public record UserDto(int Id, string FullName, string Email, string Role);
+
+public record AuthResponse(
+    string AccessToken, DateTime ExpiresAt, string RefreshToken, DateTime RefreshTokenExpiresAt, UserDto User);

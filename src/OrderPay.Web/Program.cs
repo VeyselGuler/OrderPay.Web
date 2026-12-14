@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -45,18 +46,32 @@ builder.Services.AddSession(o =>
 builder.Services.AddScoped<CartService>();
 builder.Services.AddScoped<MyOrdersService>();
 
-// --- Admin girişi: API'den alınan JWT, şifreli cookie içinde saklanır ---
+// --- Üyelik: token'lar şifreli cookie'de durur, süresi dolan access token UserSession'da yenilenir ---
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<UserSession>();
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>
     {
         o.LoginPath = "/Account/Login";
-        o.AccessDeniedPath = "/Account/Login";
+        o.AccessDeniedPath = "/hata/403";
         o.Cookie.Name = "OrderPay.Auth";
         o.Cookie.HttpOnly = true;
-        o.SlidingExpiration = false; // Cookie ömrü JWT ömrüne bağlı, uzatılmıyor.
+        o.SlidingExpiration = false; // Süreyi refresh token belirliyor.
+        o.EventsType = typeof(UserSession);
     });
 builder.Services.AddAuthorization();
+
+// --- Giriş, kayıt ve ödeme denemelerine IP başına dakikalık sınır ---
+// Canlıda proxy arkasında çalışırken gerçek IP için UseForwardedHeaders gerekir.
+var sensitivePerMinute = builder.Configuration.GetValue("RateLimit:SensitivePerMinute", 10);
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy(RateLimits.Sensitive, http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = sensitivePerMinute, Window = TimeSpan.FromMinutes(1) }));
+});
 
 var app = builder.Build();
 
@@ -73,6 +88,7 @@ app.UseRouting();
 app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllerRoute(
     name: "default",

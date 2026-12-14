@@ -71,14 +71,28 @@ public class OrderPayApiClient : IOrderPayApiClient
     public Task<OrderDto> CreateOrderAsync(CreateOrderRequest request, CancellationToken ct = default) =>
         PostAsync<OrderDto>("api/orders", request, ct);
 
-    public Task<OrderDto?> GetOrderAsync(int id, CancellationToken ct = default) =>
-        GetOrNullAsync<OrderDto>($"api/orders/{id}", ct);
+    public async Task<OrderDto?> GetOrderAsync(int id, string? orderKey, CancellationToken ct = default)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Get, $"api/orders/{id}");
+        AddOrderKey(message, orderKey);
+        using var response = await _http.SendAsync(message, ct);
+        return response.StatusCode == HttpStatusCode.NotFound ? null : await ReadAsync<OrderDto>(response, ct);
+    }
+
+    public Task<List<OrderDto>> GetMyOrdersAsync(int page, int pageSize, CancellationToken ct = default) =>
+        GetAsync<List<OrderDto>>($"api/orders/mine?page={page}&pageSize={pageSize}", ct);
+
+    private static void AddOrderKey(HttpRequestMessage message, string? orderKey)
+    {
+        if (!string.IsNullOrEmpty(orderKey))
+            message.Headers.Add("X-Order-Key", orderKey);
+    }
 
     public Task<List<OrderDto>> GetOrdersAsync(int page, int pageSize, CancellationToken ct = default) =>
         GetAsync<List<OrderDto>>($"api/orders?page={page}&pageSize={pageSize}", ct);
 
     public async Task<PaymentResultDto> PayOrderAsync(
-        int orderId, PayOrderRequest request, string idempotencyKey, CancellationToken ct = default)
+        int orderId, PayOrderRequest request, string idempotencyKey, string? orderKey, CancellationToken ct = default)
     {
         using var message = new HttpRequestMessage(HttpMethod.Post, $"api/orders/{orderId}/payments")
         {
@@ -86,6 +100,7 @@ public class OrderPayApiClient : IOrderPayApiClient
         };
         // Aynı anahtarla gelen ikinci istek API'de tekrar para çekmez, ilk sonucu döner.
         message.Headers.Add("Idempotency-Key", idempotencyKey);
+        AddOrderKey(message, orderKey);
 
         using var response = await _http.SendAsync(message, ct);
 
@@ -96,13 +111,26 @@ public class OrderPayApiClient : IOrderPayApiClient
         throw await ApiException.FromResponseAsync(response, ct);
     }
 
-    public async Task<LoginResponse?> LoginAsync(string username, string password, CancellationToken ct = default)
-    {
-        using var response = await _http.PostAsJsonAsync("api/auth/login", new LoginRequest(username, password), Json, ct);
-        if (response.StatusCode == HttpStatusCode.Unauthorized)
-            return null;
+    public Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken ct = default) =>
+        PostAsync<AuthResponse>("api/auth/register", request, ct);
 
-        return await ReadAsync<LoginResponse>(response, ct);
+    public Task<AuthResponse?> LoginAsync(string email, string password, CancellationToken ct = default) =>
+        PostAuthAsync("api/auth/login", new LoginRequest(email, password), ct);
+
+    public Task<AuthResponse?> RefreshAsync(string refreshToken, CancellationToken ct = default) =>
+        PostAuthAsync("api/auth/refresh", new RefreshRequest(refreshToken), ct);
+
+    public async Task LogoutAsync(string refreshToken, CancellationToken ct = default)
+    {
+        using var response = await _http.PostAsJsonAsync("api/auth/logout", new RefreshRequest(refreshToken), Json, ct);
+        if (!response.IsSuccessStatusCode)
+            throw await ApiException.FromResponseAsync(response, ct);
+    }
+
+    private async Task<AuthResponse?> PostAuthAsync(string url, object body, CancellationToken ct)
+    {
+        using var response = await _http.PostAsJsonAsync(url, body, Json, ct);
+        return response.StatusCode == HttpStatusCode.Unauthorized ? null : await ReadAsync<AuthResponse>(response, ct);
     }
 
     private async Task<T> GetAsync<T>(string url, CancellationToken ct)

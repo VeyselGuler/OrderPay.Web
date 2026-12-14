@@ -3,7 +3,7 @@ using System.Net.Http.Headers;
 namespace OrderPay.Web.Services.Api;
 
 /// <summary>
-/// Giden her API isteğine, giriş yapmış admin'in JWT'sini "Authorization: Bearer ..." olarak ekler.
+/// Giden her API isteğine, giriş yapmış kullanıcının JWT'sini "Authorization: Bearer ..." olarak ekler.
 /// Token, tarayıcıya açık verilmez; şifreli ve HttpOnly auth cookie'sinin içindeki claim'de durur.
 /// </summary>
 public class BearerTokenHandler : DelegatingHandler

@@ -3,18 +3,6 @@ using OrderPay.Web.Services.Api;
 
 namespace OrderPay.Web.Models;
 
-public class LoginForm
-{
-    [Required(ErrorMessage = "Kullanıcı adı zorunlu.")]
-    [Display(Name = "Kullanıcı adı")]
-    public string Username { get; set; } = string.Empty;
-
-    [Required(ErrorMessage = "Şifre zorunlu.")]
-    [DataType(DataType.Password)]
-    [Display(Name = "Şifre")]
-    public string Password { get; set; } = string.Empty;
-}
-
 public class ProductForm
 {
     [Required(ErrorMessage = "Ürün adı zorunlu.")]
