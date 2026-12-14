@@ -1,0 +1,95 @@
+@model OrderDto
+@{ ViewData["Title"] = $"Sipariş {Model.OrderNumber}"; }
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a asp-action="Orders">Siparişler</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.OrderNumber</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <partial name="~/Views/Checkout/_OrderSummary.cshtml" model="Model" />
+        <p class="small text-muted mt-2">Müşteri: @Model.CustomerEmail</p>
+        @if (Model.ShippingAddress is null)
+        {
+            <p class="small text-warning">Bu sipariş adres özelliğinden önce verilmiş, adresi yok.</p>
+        }
+        <partial name="_OrderTimeline" model="Model" />
+    </div>
+    <div class="col-md-6">
+        <h2 class="h5">Sıradaki adım</h2>
+
+        @if (Model.IsRefundPending)
+        {
+            <form asp-action="RetryRefund" asp-route-id="@Model.Id" method="post" class="card card-body border-warning mb-3">
+                <p>Para iadesi tamamlanmadı: ödeme sağlayıcısı cevap vermedi ya da reddetti.</p>
+                <button type="submit" class="btn btn-warning align-self-start">İadeyi tekrar dene</button>
+            </form>
+        }
+
+        @switch (Model.Status)
+        {
+            case OrderStatus.Paid:
+                <form asp-action="Prepare" asp-route-id="@Model.Id" method="post" class="card card-body mb-3">
+                    <p>Hazırlamaya başlayınca müşteri siparişi kendisi iptal edemez.</p>
+                    <button type="submit" class="btn btn-primary align-self-start">Hazırlamaya başla</button>
+                </form>
+                break;
+            case OrderStatus.Preparing:
+                <form asp-action="Ship" asp-route-id="@Model.Id" method="post" class="card card-body mb-3">
+                    <label for="carrier" class="form-label">Kargo firması</label>
+                    <input id="carrier" name="carrier" list="carriers" maxlength="50" required class="form-control mb-3" />
+                    <datalist id="carriers">
+                        <option value="Yurtiçi Kargo"></option>
+                        <option value="Aras Kargo"></option>
+                        <option value="MNG Kargo"></option>
+                        <option value="PTT Kargo"></option>
+                        <option value="Sürat Kargo"></option>
+                    </datalist>
+                    <label for="tracking" class="form-label">Takip numarası</label>
+                    <input id="tracking" name="trackingNumber" maxlength="50" required class="form-control mb-3" />
+                    <button type="submit" class="btn btn-primary align-self-start">Kargoya ver</button>
+                </form>
+                break;
+            case OrderStatus.Shipped:
+                <form asp-action="Deliver" asp-route-id="@Model.Id" method="post" class="card card-body mb-3">
+                    <p>@Model.Carrier, takip no @Model.TrackingNumber. Teslimle birlikte 14 günlük iade süresi başlar.</p>
+                    <button type="submit" class="btn btn-primary align-self-start">Teslim edildi</button>
+                </form>
+                break;
+            case OrderStatus.ReturnRequested:
+                <form asp-action="DecideReturn" asp-route-id="@Model.Id" method="post" class="card card-body mb-3">
+                    <p>Müşteri iade istiyor. Nedeni sipariş geçmişinde yazıyor.</p>
+                    <div class="form-check mb-3">
+                        <input type="checkbox" id="restock" name="restock" value="true" class="form-check-input" />
+                        <label for="restock" class="form-check-label">Ürün tekrar satılabilir, stoğa ekle</label>
+                    </div>
+                    <label for="note" class="form-label">Not (reddederken zorunlu, müşteri görür)</label>
+                    <textarea id="note" name="note" maxlength="250" rows="2" class="form-control mb-3"></textarea>
+                    <div class="d-flex gap-2">
+                        <button type="submit" name="approve" value="true" class="btn btn-success">Onayla ve parayı iade et</button>
+                        <button type="submit" name="approve" value="false" class="btn btn-outline-danger">Reddet</button>
+                    </div>
+                </form>
+                break;
+            default:
+                if (!Model.IsRefundPending)
+                {
+                    <p class="text-muted">Bu siparişte şu an yapman gereken bir şey yok.</p>
+                }
+                break;
+        }
+
+        @if (Model.CanPay || Model.Status is OrderStatus.Paid or OrderStatus.Preparing)
+        {
+            <form asp-action="CancelOrder" asp-route-id="@Model.Id" method="post" class="card card-body" data-confirm="Sipariş iptal edilsin mi?">
+                <label for="reason" class="form-label">İptal nedeni (müşteri görür)</label>
+                <input id="reason" name="reason" maxlength="300" required class="form-control mb-3" />
+                <button type="submit" class="btn btn-outline-danger align-self-start">
+                    @(Model.CanPay ? "İptal et" : "İptal et ve parayı iade et")
+                </button>
+            </form>
+        }
+    </div>
+</div>

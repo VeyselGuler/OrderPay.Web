@@ -1,0 +1,43 @@
+@model OrderDto
+@{ ViewData["Title"] = $"Sipariş {Model.OrderNumber}"; }
+<h1 class="h3 mb-4">Sipariş detayı</h1>
+
+@if (Model.Status == OrderStatus.Shipped)
+{
+    <div class="alert alert-info">Siparişin yolda: <strong>@Model.Carrier</strong>, takip no <strong>@Model.TrackingNumber</strong>.</div>
+}
+@if (Model.IsRefundPending)
+{
+    <div class="alert alert-warning">Para iaden işleme alındı, tamamlanınca burada göreceksin.</div>
+}
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <partial name="~/Views/Checkout/_OrderSummary.cshtml" model="Model" />
+        @if (Model.CanPay)
+        {
+            <a asp-controller="Checkout" asp-action="Pay" asp-route-id="@Model.Id" class="btn btn-success mt-3">Ödemeyi tamamla</a>
+        }
+    </div>
+    <div class="col-md-6">
+        <partial name="_OrderTimeline" model="Model" />
+
+        @if (Model.CanCancel)
+        {
+            <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="card card-body mt-4" data-confirm="Sipariş iptal edilsin mi?">
+                <label for="cancel-reason" class="form-label">İptal nedeni (isteğe bağlı)</label>
+                <input id="cancel-reason" name="reason" maxlength="300" class="form-control mb-3" />
+                <button type="submit" class="btn btn-outline-danger align-self-start">Siparişi iptal et</button>
+            </form>
+        }
+        @if (Model.CanReturn)
+        {
+            <form asp-action="Return" asp-route-id="@Model.Id" method="post" class="card card-body mt-4">
+                <label for="return-reason" class="form-label">İade nedeni</label>
+                <textarea id="return-reason" name="reason" maxlength="300" rows="2" required class="form-control"></textarea>
+                <p class="form-text">Teslimden sonraki 14 gün içinde iade isteyebilirsin.</p>
+                <button type="submit" class="btn btn-outline-secondary align-self-start">İade iste</button>
+            </form>
+        }
+    </div>
+</div>
