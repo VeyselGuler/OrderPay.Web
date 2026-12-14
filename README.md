@@ -1,7 +1,17 @@
 # OrderPay.Web
 
+[![CI](https://github.com/VeyselGuler/OrderPay.Web/actions/workflows/ci.yml/badge.svg)](https://github.com/VeyselGuler/OrderPay.Web/actions/workflows/ci.yml)
+
 [OrderPay API](https://github.com/VeyselGuler/OrderPay)'sini `HttpClient` ile tüketen ASP.NET Core 8 MVC mağaza uygulaması.
 Veritabanı yok; tüm veri API'den gelir. Arayüz sade Bootstrap 5.
+
+![Vitrin](docs/images/vitrin.png)
+
+| Siparişlerim | Sepet |
+|---|---|
+| ![Siparişlerim](docs/images/siparislerim.png) | ![Sepet](docs/images/sepet.png) |
+| **Ürün detayı** | **Ürün yönetimi** |
+| ![Ürün detayı](docs/images/urun-detay.png) | ![Ürün yönetimi](docs/images/urun-yonetimi.png) |
 
 ## Özellikler
 
@@ -51,7 +61,7 @@ Test kartları (API'deki sahte ödeme sağlayıcısı): herhangi bir kart başar
 | Aynı anda yenileme | Aynı refresh token için tek istek atılır, sonucu 1 dakika paylaşılır | Token tek kullanımlık. İki sekme aynı anda yenilerse API bunu hırsızlık sayıp oturumu kapatırdı. |
 | Çıkış | Cookie silinir, API'deki refresh token iptal edilir, session temizlenir | Kopyalanmış bir cookie en fazla 15 dakika kadar daha çalışır; JWT'nin geri alınamamasının bedeli. |
 | Ödeme tekrarı | Ödeme sayfası açılırken bir `Idempotency-Key` üretilir, form'da gizli alan olarak gider | Çift tıklama / yeniden gönderimde API ikinci kez para çekmez. Kart reddedilince yeni anahtar üretilir. |
-| Çift tıklama | Buton kilitlenir. Yine de iki istek giderse API geç kalanı 409 "işleniyor" ile reddeder; web ilk isteğin bitmesini kısa süre bekler, sipariş ödendiyse başarı sayfasını gösterir | Tarayıcı son isteğin cevabını gösterir; kullanıcı ödenmiş siparişe "hata" görmemeli. |
+| Çift tıklama | Formlar ilk gönderimde kilitlenir (çift sipariş de oluşmaz). Yine de iki istek giderse API geç kalanı 409 "işleniyor" ile reddeder; web ilk isteğin bitmesini kısa süre bekler, sipariş ödendiyse başarı sayfasını gösterir | Tarayıcı son isteğin cevabını gösterir; kullanıcı ödenmiş siparişe "hata" görmemeli. |
 | Fiyat | Sepette sadece ürünId → adet tutulur, fiyat her gösterimde API'den alınır | Asıl tutarı sipariş anında API hesaplar; istemciden gelen fiyata güvenilmez. |
 | Sipariş erişimi | Siparişin kime ait olduğuna API karar verir: üye token'ıyla, misafir session'daki erişim anahtarıyla erişir | URL'deki id'yi değiştirerek başkasının siparişini görmek engellenir. |
 | Hatalar | API'nin ProblemDetails cevabı `ApiException`'a çevrilir; formda gösterilir ya da hata sayfasına düşer. API kapalıysa 503 sayfası | Kullanıcı ham hata görmez. |
