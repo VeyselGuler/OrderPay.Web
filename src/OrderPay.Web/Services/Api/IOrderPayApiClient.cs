@@ -47,6 +47,21 @@ public interface IOrderPayApiClient
     /// <summary>Ödeme 200 (başarılı) veya 402 (reddedildi) dönerse sonuç döner; diğer hatalarda ApiException fırlatır.</summary>
     Task<PaymentResultDto> PayOrderAsync(int orderId, PayOrderRequest request, string idempotencyKey, string? orderKey, CancellationToken ct = default);
 
+    /// <summary>true ise kart formu gösterilmez, müşteri iyzico'nun sayfasına yönlendirilir.</summary>
+    Task<PaymentOptionsDto> GetPaymentOptionsAsync(CancellationToken ct = default);
+    Task<PaymentPageDto> OpenPaymentPageAsync(int orderId, string? orderKey, CancellationToken ct = default);
+
+    /// <summary>Ödeme sayfasından dönen token'ın sonucu. API sonucu iyzico'ya sorar.</summary>
+    Task<HostedPaymentDto> FinishPaymentAsync(string token, CancellationToken ct = default);
+
+    Task<DashboardDto> GetDashboardAsync(int days, CancellationToken ct = default);
+
+    /// <summary>E-posta kayıtlı olmasa da hata vermez.</summary>
+    Task RequestPasswordResetAsync(string email, CancellationToken ct = default);
+
+    /// <summary>Bağlantı geçersizse 400 (ApiException).</summary>
+    Task ResetPasswordAsync(string token, string newPassword, CancellationToken ct = default);
+
     Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken ct = default);
 
     /// <summary>E-posta/şifre yanlışsa null döner.</summary>

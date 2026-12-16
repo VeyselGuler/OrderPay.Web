@@ -91,3 +91,9 @@ a { color: var(--shop-accent); }
 .shop-footer { border-top: 1px solid var(--shop-line); background: #fff; color: #62677d; margin-top: 2rem; }
 
 .coupon-form { max-width: 20rem; }
+
+/* Yönetim özeti: günlük ciro çubukları (grafik kütüphanesi gerekmez) */
+.sales-chart { display: flex; align-items: flex-end; gap: 2px; height: 160px; }
+.sales-bar { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.sales-bar span { display: block; width: 100%; background: var(--shop-accent); border-radius: 3px 3px 0 0; opacity: .85; }
+.sales-bar:hover span { opacity: 1; }

@@ -19,6 +19,32 @@ public class LoginForm
     public bool RememberMe { get; set; }
 }
 
+public class ForgotPasswordForm
+{
+    [Required(ErrorMessage = "E-posta zorunlu.")]
+    [EmailAddress(ErrorMessage = "Geçerli bir e-posta girin.")]
+    [Display(Name = "E-posta")]
+    public string Email { get; set; } = string.Empty;
+}
+
+public class ResetPasswordForm
+{
+    [Required]
+    public string Token { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Şifre zorunlu.")]
+    [StringLength(128, MinimumLength = 8, ErrorMessage = "Şifre en az 8 karakter olmalı.")]
+    [DataType(DataType.Password)]
+    [Display(Name = "Yeni şifre")]
+    public string Password { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Şifreyi tekrar yaz.")]
+    [Compare(nameof(Password), ErrorMessage = "Şifreler aynı değil.")]
+    [DataType(DataType.Password)]
+    [Display(Name = "Yeni şifre (tekrar)")]
+    public string ConfirmPassword { get; set; } = string.Empty;
+}
+
 public class RegisterForm
 {
     [Required(ErrorMessage = "Ad soyad zorunlu.")]

@@ -1,0 +1,22 @@
+@model PaymentViewModel
+@{ ViewData["Title"] = "Ödeme"; }
+<h1 class="h3 mb-4">Ödeme</h1>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <form asp-action="OpenPaymentPage" asp-route-id="@Model.Order.Id" method="post" class="card card-body shadow-sm">
+            <p>Ödemeni iyzico'nun güvenli sayfasında yapacaksın. Kart bilgilerin bize ulaşmaz ve bizde saklanmaz.</p>
+            <p class="text-muted small">Bankan 3D Secure şifresi isteyebilir. Ödeme bitince buraya geri döneceksin.</p>
+            <button type="submit" class="btn btn-success">@Format.Money(Model.Order.TotalAmount) öde</button>
+        </form>
+
+        <environment include="Development">
+        <div class="small text-muted mt-3">
+            <strong>iyzico test kartı:</strong> <code>5528790000000008</code>, ileri bir tarih ve herhangi bir CVC.
+        </div>
+        </environment>
+    </div>
+    <div class="col-md-6">
+        <partial name="_OrderSummary" model="Model.Order" />
+    </div>
+</div>

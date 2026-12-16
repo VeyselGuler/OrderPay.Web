@@ -97,6 +97,31 @@ public record PaymentResultDto(
     string? ErrorMessage,
     bool IsReplay);
 
+public record PaymentOptionsDto(bool HostedPage);
+
+public record PaymentPageDto(string Url);
+
+public record FinishPaymentRequest(string Token);
+
+public enum HostedPaymentOutcome { Pending, Failed, Paid, Refunded }
+
+public record HostedPaymentDto(int OrderId, HostedPaymentOutcome Outcome, string? Message);
+
+public record DashboardDto(
+    int Days, decimal Revenue, int PaidOrders, decimal AverageBasket, decimal RefundedAmount, int RefundedOrders,
+    int ToPrepare, int ReturnRequests, int RefundPending, int UnsentEmails,
+    List<DailySalesDto> Daily, List<TopProductDto> TopProducts, List<LowStockDto> LowStock);
+
+public record DailySalesDto(DateOnly Date, decimal Revenue, int Orders);
+
+public record TopProductDto(int ProductId, string Name, int Quantity, decimal Sales);
+
+public record LowStockDto(int ProductId, string Name, int Stock);
+
+public record ForgotPasswordRequest(string Email);
+
+public record ResetPasswordRequest(string Token, string NewPassword);
+
 public record RegisterRequest(string FullName, string Email, string Password);
 
 public record LoginRequest(string Email, string Password);

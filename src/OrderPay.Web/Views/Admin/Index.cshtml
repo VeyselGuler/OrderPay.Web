@@ -1,0 +1,135 @@
+@model DashboardDto
+@{
+    ViewData["Title"] = "Özet";
+    var max = Model.Daily.Count == 0 ? 0 : Model.Daily.Max(d => d.Revenue);
+    var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h3 mb-0">Özet</h1>
+    <nav class="d-flex flex-wrap gap-2" aria-label="Dönem">
+        @foreach (var d in new[] { 7, 30, 90 })
+        {
+            <a asp-action="Index" asp-route-days="@d" class="chip @(d == Model.Days ? "active" : "")">Son @d gün</a>
+        }
+    </nav>
+</div>
+
+@if (Model.ToPrepare + Model.ReturnRequests + Model.RefundPending + Model.UnsentEmails > 0)
+{
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h2 class="h6 mb-3">Bekleyen işler</h2>
+            <div class="d-flex flex-wrap gap-2">
+                @if (Model.ToPrepare > 0)
+                {
+                    <a asp-action="Orders" asp-route-status="@OrderStatus.Paid" class="btn btn-sm btn-primary">Hazırlanacak sipariş: @Model.ToPrepare</a>
+                }
+                @if (Model.ReturnRequests > 0)
+                {
+                    <a asp-action="Orders" asp-route-status="@OrderStatus.ReturnRequested" class="btn btn-sm btn-warning">İade isteği: @Model.ReturnRequests</a>
+                }
+                @if (Model.RefundPending > 0)
+                {
+                    <a asp-action="Orders" asp-route-refundPending="true" class="btn btn-sm btn-danger">Para iadesi bekleyen: @Model.RefundPending</a>
+                }
+                @if (Model.UnsentEmails > 0)
+                {
+                    <span class="btn btn-sm btn-outline-danger disabled">Gönderilemeyen e-posta: @Model.UnsentEmails (SMTP ayarlarına bak)</span>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="card shadow-sm h-100"><div class="card-body">
+        <div class="text-muted small">Ciro</div><div class="h4 mb-0">@Format.Money(Model.Revenue)</div>
+    </div></div></div>
+    <div class="col-6 col-lg-3"><div class="card shadow-sm h-100"><div class="card-body">
+        <div class="text-muted small">Ödenen sipariş</div><div class="h4 mb-0">@Model.PaidOrders</div>
+    </div></div></div>
+    <div class="col-6 col-lg-3"><div class="card shadow-sm h-100"><div class="card-body">
+        <div class="text-muted small">Ortalama sepet</div><div class="h4 mb-0">@Format.Money(Model.AverageBasket)</div>
+    </div></div></div>
+    <div class="col-6 col-lg-3"><div class="card shadow-sm h-100"><div class="card-body">
+        <div class="text-muted small">İptal ve iade</div><div class="h4 mb-0">@Format.Money(Model.RefundedAmount)</div>
+        <div class="small text-muted">@Model.RefundedOrders sipariş</div>
+    </div></div></div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h2 class="h6 mb-3">Günlük ciro</h2>
+        @if (max == 0)
+        {
+            <p class="text-muted mb-0">Bu dönemde satış yok.</p>
+        }
+        else
+        {
+            <div class="sales-chart" role="img" aria-label="Son @Model.Days günün günlük cirosu">
+                @foreach (var d in Model.Daily)
+                {
+                    var h = (int)Math.Round(d.Revenue / max * 100);
+                    <div class="sales-bar" title="@d.Date.ToString("d MMMM", tr): @Format.Money(d.Revenue), @d.Orders sipariş">
+                        <span style="height:@(Math.Max(h, d.Revenue > 0 ? 2 : 0))%"></span>
+                    </div>
+                }
+            </div>
+            <div class="d-flex justify-content-between small text-muted mt-1">
+                <span>@Model.Daily.First().Date.ToString("d MMM", tr)</span><span>@Model.Daily.Last().Date.ToString("d MMM", tr)</span>
+            </div>
+        }
+        <p class="small text-muted mt-2 mb-0">İptal ve iade edilen siparişler ciroya dahil değil. Kupon indirimi düşülmüş tutarlar.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h6 mb-3">En çok satanlar</h2>
+                @if (Model.TopProducts.Count == 0)
+                {
+                    <p class="text-muted mb-0">Henüz satış yok.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th>Ürün</th><th class="text-end">Adet</th><th class="text-end">Satış</th></tr></thead>
+                        <tbody>
+                        @foreach (var p in Model.TopProducts)
+                        {
+                            <tr><td>@p.Name</td><td class="text-end">@p.Quantity</td><td class="text-end">@Format.Money(p.Sales)</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h6 mb-3">Stoğu azalanlar</h2>
+                @if (Model.LowStock.Count == 0)
+                {
+                    <p class="text-muted mb-0">Stoğu azalan ürün yok.</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var p in Model.LowStock)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <a asp-action="EditProduct" asp-route-id="@p.ProductId">@p.Name</a>
+                                <span class="badge @(p.Stock == 0 ? "bg-danger" : "bg-warning text-dark")">@(p.Stock == 0 ? "Tükendi" : $"{p.Stock} adet")</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>

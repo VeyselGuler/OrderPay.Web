@@ -25,9 +25,13 @@ Veritabanı yok; tüm veri API'den gelir. Arayüz sade Bootstrap 5.
 - Sepette kupon kodu; kupon geçersizleşirse sepetten çıkar ve nedeni yazar
 - Teslimat adresi (üyenin son adresi hazır gelir), sipariş takibi, iptal ve 14 gün içinde iade isteği
 - Üyelik: kayıt, giriş, "Siparişlerim", yarım kalan ödemeyi tamamlama. Üye olmadan da alışveriş yapılabilir
+- API'de iyzico açıksa ödeme iyzico'nun sayfasında yapılır (3D Secure dahil), kapalıysa deneme için kart formu çıkar
+- Şifremi unuttum: e-postayla gelen bağlantıdan yeni şifre
+- E-postadaki "Siparişi görüntüle" bağlantısı misafir siparişini başka cihazda da açar; anahtar session'a alınıp adresten silinir
 - Kart reddedilirse sipariş kaybolmaz, başka kartla tekrar denenir
 
 **Admin tarafı** (aynı giriş sayfası, Admin rolü)
+- Özet: son 7/30/90 günün cirosu, günlük ciro grafiği (kütüphanesiz, CSS), en çok satanlar, stoğu azalanlar ve bekleyen işler
 - Sipariş listesi (duruma göre filtreli); hazırla, kargoya ver, teslim et, iptal, iade onayı, bekleyen para iadesini tekrar deneme
 - Kuponlar: oluşturma, açma, kapatma, kullanım sayısı ve satış ortağı komisyonları
 - Ürün ekleme ve düzenleme, görsel yükleme, stok, satıştan kaldırma; "stok azalan" filtresi
@@ -66,6 +70,7 @@ Test kartları (API'deki sahte ödeme sağlayıcısı): herhangi bir kart başar
 | Aynı anda yenileme | Aynı refresh token için tek istek atılır, sonucu 1 dakika paylaşılır | Token tek kullanımlık. İki sekme aynı anda yenilerse API bunu hırsızlık sayıp oturumu kapatırdı. |
 | Çıkış | Cookie silinir, API'deki refresh token iptal edilir, session temizlenir | Kopyalanmış bir cookie en fazla 15 dakika kadar daha çalışır; JWT'nin geri alınamamasının bedeli. |
 | Ödeme tekrarı | Ödeme sayfası açılırken bir `Idempotency-Key` üretilir, form'da gizli alan olarak gider | Çift tıklama / yeniden gönderimde API ikinci kez para çekmez. Kart reddedilince yeni anahtar üretilir. |
+| iyzico'dan dönüş | iyzico müşteriyi `POST /odeme/donus` ile gönderir; burada iş yapılmaz, `GET /odeme/sonuc`'a yönlendirilir | Başka siteden gelen POST'ta tarayıcı `SameSite=Lax` cookie'leri göndermez, misafir siparişini göremezdi. Antiforgery sadece bu uçta kapalı: token yalnızca "sonucu sor" demektir, sonucu API iyzico'dan alır. |
 | Çift tıklama | Formlar ilk gönderimde kilitlenir (çift sipariş de oluşmaz). Yine de iki istek giderse API geç kalanı 409 "işleniyor" ile reddeder; web ilk isteğin bitmesini kısa süre bekler, sipariş ödendiyse başarı sayfasını gösterir | Tarayıcı son isteğin cevabını gösterir; kullanıcı ödenmiş siparişe "hata" görmemeli. |
 | Fiyat | Sepette sadece ürünId → adet tutulur, fiyat her gösterimde API'den alınır | Asıl tutarı sipariş anında API hesaplar; istemciden gelen fiyata güvenilmez. |
 | Sipariş erişimi | Siparişin kime ait olduğuna API karar verir: üye token'ıyla, misafir session'daki erişim anahtarıyla erişir | URL'deki id'yi değiştirerek başkasının siparişini görmek engellenir. |

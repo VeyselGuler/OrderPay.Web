@@ -16,7 +16,12 @@ public class AdminController : Controller
 
     public AdminController(IOrderPayApiClient api) => _api = api;
 
-    public IActionResult Index() => RedirectToAction(nameof(Orders));
+    /// <summary>Özet: son 7, 30 veya 90 günün satışları ve bugün yapılması gerekenler.</summary>
+    public async Task<IActionResult> Index(int days = 30, CancellationToken ct = default)
+    {
+        days = days is 7 or 30 or 90 ? days : 30;
+        return View(await _api.GetDashboardAsync(days, ct));
+    }
 
     public async Task<IActionResult> Orders(
         OrderStatus? status, bool refundPending = false, int page = 1, CancellationToken ct = default)

@@ -21,9 +21,22 @@ public class OrderController : Controller
         _myOrders = myOrders;
     }
 
+    /// <summary>
+    /// anahtar: e-postadaki bağlantıyla gelen misafir başka bir tarayıcıda da siparişini açabilsin.
+    /// Anahtar session'a alınıp adres temizlenir; geçmişte ve paylaşılan ekran görüntülerinde kalmasın.
+    /// </summary>
     [HttpGet("")]
-    public async Task<IActionResult> Details(int id, CancellationToken ct) =>
-        await _api.GetOrderAsync(id, _myOrders.KeyOf(id), ct) is { } order ? View(order) : NotFound();
+    public async Task<IActionResult> Details(int id, string? anahtar, CancellationToken ct)
+    {
+        if (!string.IsNullOrWhiteSpace(anahtar))
+        {
+            if (anahtar.Length <= 64 && await _api.GetOrderAsync(id, anahtar, ct) is not null)
+                _myOrders.Remember(id, anahtar);
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        return await _api.GetOrderAsync(id, _myOrders.KeyOf(id), ct) is { } order ? View(order) : NotFound();
+    }
 
     [HttpPost("iptal")]
     public Task<IActionResult> Cancel(int id, string? reason, CancellationToken ct) => RunAsync(id, async () =>

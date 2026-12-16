@@ -86,6 +86,56 @@ public class AccountController : Controller
         return RedirectAfterLogin(returnUrl, isAdmin: false);
     }
 
+    public IActionResult ForgotPassword() => View(new ForgotPasswordForm());
+
+    [HttpPost]
+    [EnableRateLimiting(RateLimits.Sensitive)]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordForm form, CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
+            return View(form);
+
+        await _api.RequestPasswordResetAsync(form.Email, ct);
+        // Kayıtlı olsun olmasın aynı mesaj: bu sayfa "bu e-posta üye mi?" sorusuna cevap vermemeli.
+        TempData["Success"] = "Bu e-posta kayıtlıysa şifre sıfırlama bağlantısı gönderdik. Gelen kutunu (ve spam klasörünü) kontrol et.";
+        return RedirectToAction(nameof(Login));
+    }
+
+    public IActionResult ResetPassword(string? token)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+            return RedirectToAction(nameof(ForgotPassword));
+
+        // Token adres çubuğunda. Bu sayfadan başka siteye giden isteklerde Referer ile sızmasın.
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+        return View(new ResetPasswordForm { Token = token });
+    }
+
+    [HttpPost]
+    [EnableRateLimiting(RateLimits.Sensitive)]
+    public async Task<IActionResult> ResetPassword(ResetPasswordForm form, CancellationToken ct)
+    {
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+        if (!ModelState.IsValid)
+            return View(form);
+
+        try
+        {
+            await _api.ResetPasswordAsync(form.Token, form.Password, ct);
+        }
+        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.BadRequest)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message); // Ör. bağlantının süresi dolmuş
+            return View(form);
+        }
+
+        // Açık bir oturum varsa onun da token'ı artık geçersiz; temiz bir girişle başlasın.
+        HttpContext.Session.Clear();
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        TempData["Success"] = "Şifren değişti. Yeni şifrenle giriş yapabilirsin.";
+        return RedirectToAction(nameof(Login));
+    }
+
     [Authorize]
     public async Task<IActionResult> Orders(int page = 1, CancellationToken ct = default)
     {
@@ -122,6 +172,6 @@ public class AccountController : Controller
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
             return LocalRedirect(returnUrl);
 
-        return isAdmin ? RedirectToAction("Orders", "Admin") : RedirectToAction("Index", "Home");
+        return isAdmin ? RedirectToAction("Index", "Admin") : RedirectToAction("Index", "Home");
     }
 }

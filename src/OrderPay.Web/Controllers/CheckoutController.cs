@@ -12,7 +12,8 @@ namespace OrderPay.Web.Controllers;
 /// <summary>
 /// Ödeme akışı iki adım:
 /// 1) Sepetten sipariş oluştur (POST /api/orders). Fiyatı API veritabanından hesaplar.
-/// 2) Siparişi öde (POST /api/orders/{id}/payments + Idempotency-Key).
+/// 2) Siparişi öde: müşteri iyzico'nun sayfasına gider ve /odeme/donus'a geri gelir. Sahte sağlayıcı açıkken
+///    bunun yerine kendi kart formumuz çıkar (POST /api/orders/{id}/payments + Idempotency-Key).
 /// Ayrı adımlar sayesinde kart reddedilirse sipariş kaybolmaz, kullanıcı başka kartla tekrar dener.
 /// </summary>
 public class CheckoutController : Controller
@@ -73,7 +74,75 @@ public class CheckoutController : Controller
         if (!order.CanPay)
             return RedirectToAction("Details", "Order", new { id });
 
-        return View(new PaymentViewModel { Order = order, Form = new PaymentForm { IdempotencyKey = NewKey() } });
+        var options = await _api.GetPaymentOptionsAsync(ct);
+        return View(options.HostedPage ? "PayHosted" : "Pay",
+            new PaymentViewModel { Order = order, Form = new PaymentForm { IdempotencyKey = NewKey() } });
+    }
+
+    [HttpPost]
+    [EnableRateLimiting(RateLimits.Sensitive)]
+    public async Task<IActionResult> OpenPaymentPage(int id, CancellationToken ct)
+    {
+        try
+        {
+            var page = await _api.OpenPaymentPageAsync(id, _myOrders.KeyOf(id), ct);
+            return Redirect(page.Url);
+        }
+        catch (ApiException ex) when (ex.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.ServiceUnavailable)
+        {
+            TempData["Warning"] = ex.Message; // Ör. stok bu sırada bitti ya da iyzico'ya ulaşılamadı
+            return RedirectToAction(nameof(Pay), new { id });
+        }
+    }
+
+    /// <summary>
+    /// iyzico müşteriyi buraya kendi sitesinden POST ile gönderir. Başka siteden gelen POST'ta tarayıcı oturum
+    /// cookie'mizi göndermez (SameSite=Lax), antiforgery token'ı da olamaz. Bu yüzden burada iş yapılmaz;
+    /// GET'e yönlendirilir ve cookie'ler o istekte geri gelir.
+    /// </summary>
+    [HttpPost("/odeme/donus")]
+    [IgnoreAntiforgeryToken]
+    public IActionResult PaymentCallback([FromForm] string? token) =>
+        string.IsNullOrWhiteSpace(token) ? BadRequest() : RedirectToAction(nameof(PaymentResult), new { token });
+
+    /// <summary>Token sadece "sonucu sor" demektir; ödendi bilgisini tarayıcıdan değil API üzerinden iyzico'dan alırız.</summary>
+    [HttpGet("/odeme/sonuc")]
+    public async Task<IActionResult> PaymentResult(string? token, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+            return NotFound();
+
+        HostedPaymentDto payment;
+        try
+        {
+            payment = await _api.FinishPaymentAsync(token, ct);
+        }
+        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            return NotFound();
+        }
+        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.ServiceUnavailable)
+        {
+            TempData["Warning"] = "Ödemenin sonucunu şu an öğrenemedik. Birkaç dakika içinde kendimiz kontrol edip siparişini güncelleyeceğiz, tekrar ödemene gerek yok.";
+            return RedirectToAction("Index", "Home");
+        }
+
+        var id = payment.OrderId;
+        switch (payment.Outcome)
+        {
+            case HostedPaymentOutcome.Paid:
+                return RedirectToAction(nameof(Success), new { id });
+            case HostedPaymentOutcome.Failed:
+                TempData["Warning"] = $"Ödeme alınamadı: {payment.Message} Başka bir kartla tekrar deneyebilirsin.";
+                return RedirectToAction(nameof(Pay), new { id });
+            case HostedPaymentOutcome.Refunded:
+                TempData["Warning"] = payment.Message;
+                break;
+            default:
+                TempData["Warning"] = "Ödemen henüz onaylanmadı. Onaylanınca siparişin kendiliğinden güncellenecek.";
+                break;
+        }
+        return RedirectToAction("Details", "Order", new { id });
     }
 
     [HttpPost]

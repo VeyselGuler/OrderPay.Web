@@ -165,6 +165,36 @@ public class OrderPayApiClient : IOrderPayApiClient
         throw await ApiException.FromResponseAsync(response, ct);
     }
 
+    public Task<PaymentOptionsDto> GetPaymentOptionsAsync(CancellationToken ct = default) =>
+        GetAsync<PaymentOptionsDto>("api/payments/options", ct);
+
+    public async Task<PaymentPageDto> OpenPaymentPageAsync(int orderId, string? orderKey, CancellationToken ct = default)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, $"api/orders/{orderId}/payment-page");
+        AddOrderKey(message, orderKey);
+        using var response = await _http.SendAsync(message, ct);
+        return await ReadAsync<PaymentPageDto>(response, ct);
+    }
+
+    public Task<HostedPaymentDto> FinishPaymentAsync(string token, CancellationToken ct = default) =>
+        PostAsync<HostedPaymentDto>("api/payments/finish", new FinishPaymentRequest(token), ct);
+
+    public Task<DashboardDto> GetDashboardAsync(int days, CancellationToken ct = default) =>
+        GetAsync<DashboardDto>($"api/admin/dashboard?days={days}", ct);
+
+    public Task RequestPasswordResetAsync(string email, CancellationToken ct = default) =>
+        PostNoContentAsync("api/auth/forgot-password", new ForgotPasswordRequest(email), ct);
+
+    public Task ResetPasswordAsync(string token, string newPassword, CancellationToken ct = default) =>
+        PostNoContentAsync("api/auth/reset-password", new ResetPasswordRequest(token, newPassword), ct);
+
+    private async Task PostNoContentAsync(string url, object body, CancellationToken ct)
+    {
+        using var response = await _http.PostAsJsonAsync(url, body, Json, ct);
+        if (!response.IsSuccessStatusCode)
+            throw await ApiException.FromResponseAsync(response, ct);
+    }
+
     public Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken ct = default) =>
         PostAsync<AuthResponse>("api/auth/register", request, ct);
 
