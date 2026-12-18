@@ -12,8 +12,10 @@ Veritabanı yok; tüm veri API'den gelir. Arayüz sade Bootstrap 5.
 | ![Siparişlerim](docs/images/siparislerim.png) | ![Sepet](docs/images/sepet.png) |
 | **Ürün detayı** | **Ürün yönetimi** |
 | ![Ürün detayı](docs/images/urun-detay.png) | ![Ürün yönetimi](docs/images/urun-yonetimi.png) |
-
-![Sipariş takibi](docs/images/siparis-takip.png)
+| **Sipariş takibi** | **Ödeme** |
+| ![Sipariş takibi](docs/images/siparis-takip.png) | ![Ödeme](docs/images/odeme.png) |
+| **Yönetim özeti** | **Sipariş e-postası** |
+| ![Yönetim özeti](docs/images/yonetim-ozeti.png) | ![Sipariş e-postası](docs/images/eposta.png) |
 
 ## Özellikler
 
